@@ -1,6 +1,6 @@
 {
   "name": "next-game",
-  "version": "0.99.3",
+  "version": "0.99.4",
   "description": "NEXT GAME - plataforma de chat/voz para gamers e trabalho, com salas criadas por usuários, compartilhamento de tela e moderação de conteúdo",
   "main": "server.js",
   "engines": {
@@ -16,6 +16,7 @@
     "@libsql/client": "^0.14.0",
     "bcryptjs": "^2.4.3",
     "cookie-session": "^2.1.0",
+    "cookies": "^0.9.1",
     "express": "^4.19.2",
     "express-rate-limit": "^7.4.0",
     "helmet": "^7.1.0",

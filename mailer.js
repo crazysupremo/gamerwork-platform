@@ -12,7 +12,18 @@
 
 const RESEND_FROM = process.env.RESEND_FROM || 'NEXT GAME <onboarding@resend.dev>';
 
-async function sendEmail({ to, subject, html, text }) {
+// O server.js informa como achar o link de descadastro de cada destinatário.
+let unsubscribeResolver = async () => null;
+function setUnsubscribeResolver(fn) { unsubscribeResolver = fn; }
+
+// marketing: true = novidade/promoção. Só sai pra quem marcou que quer receber.
+async function sendEmail({ to, subject, html, text, marketing = false }) {
+  const sub = await unsubscribeResolver(to).catch(() => null);
+  if (marketing && !(sub && sub.optIn)) return { sent: false, skipped: true };
+  if (sub) {
+    html += `<p style="font-family:Arial,sans-serif;max-width:420px;margin:12px auto;font-size:12px;color:#5c6370;text-align:center;">NEXT GAME · <a href="https://nextgameblue.stream/privacidade" style="color:#4752c4;">Privacidade</a> · <a href="${sub.url}" style="color:#4752c4;">Não quero receber novidades</a></p>`;
+    if (text) text += `\n\nNão quer receber novidades? ${sub.url}`;
+  }
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
     console.warn('[mailer] RESEND_API_KEY não configurada — e-mail não enviado (assunto: "' + subject + '")');
@@ -28,6 +39,7 @@ async function sendEmail({ to, subject, html, text }) {
         subject,
         html,
         text: text || undefined,
+        headers: marketing ? { 'List-Unsubscribe': `<${sub.url}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } : undefined,
       }),
     });
     if (!apiRes.ok) {
@@ -154,6 +166,8 @@ const CATEGORY_LABELS = {
   denuncia: 'Denúncia',
   conta_banida: 'Conta banida',
   cobranca: 'Cobrança',
+  privacidade: 'Privacidade e dados',
+  bug: 'Erro no site',
   outro: 'Outro',
 };
 
@@ -192,6 +206,7 @@ async function sendSupportTicketNotification(ticket) {
 }
 
 module.exports = {
+  setUnsubscribeResolver,
   sendEmail,
   sendVerificationEmail,
   generateVerificationCode,

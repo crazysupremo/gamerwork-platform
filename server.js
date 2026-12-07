@@ -7,6 +7,7 @@ const express = require('express');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const cookieSession = require('cookie-session');
+const Cookies = require('cookies');
 const bcrypt = require('bcryptjs');
 const { v4: uuidv4 } = require('uuid');
 const { createServer } = require('http');
@@ -45,7 +46,12 @@ const {
   sendPasswordResetEmail,
   sendBackupEmailCode,
   sendAccountRecoveryCode,
+  sendSupportTicketNotification,
+  setUnsubscribeResolver,
 } = require('./mailer');
+const { CURRENT_TERMS_VERSION, termos } = require('./legal/textos');
+const registrarPrivacidade = require('./legal/privacidade');
+const { idadeEmAnos, IDADE_MINIMA } = registrarPrivacidade;
 const { authenticator } = require('otplib');
 const QRCode = require('qrcode');
 const { S3Client, PutObjectCommand } = require('@aws-sdk/client-s3');
@@ -307,6 +313,12 @@ const EMAIL_VERIFICATION_ALLOWLIST = new Set([
   '/api/logout',
   '/api/verify-email',
   '/api/resend-verification-code',
+  // Direitos sobre os próprios dados valem mesmo sem e-mail confirmado ou
+  // sem aceitar a versão nova dos Termos (ver legal/privacidade.js).
+  '/api/privacy/export',
+  '/api/privacy/delete-account',
+  '/api/paypal/my-subscription',
+  '/api/paypal/cancel-subscription',
 ]);
 
 // Mesma lógica pros Termos de Uso — só o essencial pra ler e aceitar (ou
@@ -331,6 +343,12 @@ const TERMS_ALLOWLIST = new Set([
   '/api/terms/accept',
   '/api/verify-email',
   '/api/resend-verification-code',
+  // Direitos sobre os próprios dados valem mesmo sem e-mail confirmado ou
+  // sem aceitar a versão nova dos Termos (ver legal/privacidade.js).
+  '/api/privacy/export',
+  '/api/privacy/delete-account',
+  '/api/paypal/my-subscription',
+  '/api/paypal/cancel-subscription',
 ]);
 
 // ---------- TERMOS DE USO (bloqueante, item pedido: "colocar um termo no
@@ -345,75 +363,7 @@ const TERMS_ALLOWLIST = new Set([
 // qualificado revise este texto à luz da legislação aplicável (CDC, LGPD,
 // Marco Civil da Internet, e legislação de proteção à criança/adolescente).
 //
-// CURRENT_TERMS_VERSION: se o texto abaixo mudar de forma material (não só
-// correção de digitação/formatação), suba essa string — isso força TODO
-// mundo, inclusive quem já tinha aceitado uma versão antiga, a aceitar de
-// novo antes de continuar usando o site.
-const CURRENT_TERMS_VERSION = '2026-09-10-v2';
-
-const TERMS_CONTENT = `TERMOS DE USO E DIRETRIZES DA COMUNIDADE — NEXT GAME
-Última atualização: 10 de setembro de 2026
-
-Bem-vindo(a) ao NEXT GAME. Estes Termos de Uso ("Termos") regem o uso da plataforma NEXT GAME (chat, voz, vídeo, servidores, jogos e recursos relacionados, "a Plataforma"). Ao criar uma conta ou usar a Plataforma, você concorda com estes Termos. Se você não concorda, não deve usar a Plataforma.
-
-1. QUEM PODE USAR
-1.1. Idade mínima: é PROIBIDO criar ou usar uma conta no NEXT GAME com menos de 13 (treze) anos completos. Não existe exceção a essa regra.
-1.2. Se você tem entre 13 e 17 anos, só pode usar a Plataforma com autorização de um dos pais ou responsável legal, que deve estar ciente do uso e destes Termos.
-1.3. Se você tem 18 anos ou mais, pode usar a Plataforma livremente, respeitando estes Termos.
-1.4. Você é responsável por fornecer informações verdadeiras no cadastro (inclusive sua idade real) e por manter sua senha em sigilo. Você é responsável por toda atividade realizada com sua conta.
-1.5. É proibido criar contas para contornar um banimento, suspensão ou timeout aplicado anteriormente.
-
-2. CONTEÚDO PROIBIDO E CONDUTA PROIBIDA
-Ao usar a Plataforma (em mensagens de texto, voz, vídeo, imagens, nomes de servidor/canal, avatares, status ou qualquer outro conteúdo), você concorda em NÃO:
-  a) Publicar, transmitir ou incentivar conteúdo de exploração ou abuso sexual infantil (CSAM) em qualquer forma — isso é proibição absoluta, sem exceção, e será denunciado às autoridades competentes.
-  b) Aliciar, assediar ou tentar contato de natureza sexual ou inadequada com menores de idade.
-  c) Publicar ameaças de violência real, incitação a atos criminosos, ou conteúdo que promova terrorismo/extremismo violento.
-  d) Publicar discurso de ódio ou conteúdo que promova discriminação com base em raça, etnia, religião, gênero, orientação sexual, deficiência ou nacionalidade.
-  e) Publicar ou incentivar automutilação, suicídio ou transtornos alimentares — inclusive "desafios" ou instruções relacionadas.
-  f) Divulgar, vender ou negociar armas de fogo reais, explosivos, ou drogas ilícitas.
-  g) Assediar, perseguir (stalking), ameaçar ou expor dados pessoais de outra pessoa sem consentimento (doxxing).
-  h) Enviar spam, phishing, malware, links maliciosos, ou se passar por outra pessoa/entidade (impersonation).
-  i) Trapacear, explorar falhas do sistema, ou usar bots/automações não autorizadas para obter vantagem indevida (moedas, cargos, torneios).
-  j) Violar direitos autorais, marcas registradas ou outros direitos de propriedade intelectual de terceiros.
-  k) Usar a Plataforma para atividades ilegais sob a legislação brasileira ou do seu país de residência.
-
-3. MODERAÇÃO
-3.1. O NEXT GAME usa uma combinação de moderação automática (incluindo análise por inteligência artificial de imagens e texto) e moderação humana para identificar violações destes Termos.
-3.2. Mensagens, imagens ou contas que violem estes Termos podem ser removidas, sinalizadas, ocultadas ou bloqueadas antes mesmo de chegarem a outros usuários.
-3.3. Dependendo da gravidade, podemos aplicar: aviso, silenciamento temporário (timeout), suspensão temporária, banimento permanente, ou encaminhamento às autoridades competentes quando a lei exigir ou permitir.
-3.4. Administradores e moderadores da Plataforma podem, mediante motivo registrado e sujeito a auditoria interna, acessar conteúdo de conversas para investigar denúncias ou suspeita de violação destes Termos.
-3.5. Você pode denunciar conteúdo ou contas que violem estes Termos através das ferramentas de denúncia disponíveis na Plataforma.
-
-4. SERVIDORES E CANAIS CRIADOS POR USUÁRIOS
-4.1. Donos e administradores de servidor podem estabelecer regras adicionais para sua comunidade ou canal específico, desde que não contradigam estes Termos.
-4.2. Donos de servidor são responsáveis por moderar razoavelmente sua própria comunidade, mas isso não substitui a moderação da Plataforma como um todo.
-
-5. SEU CONTEÚDO
-5.1. Você mantém a propriedade do conteúdo que envia (mensagens, imagens, avatares etc.). Ao enviá-lo, você concede ao NEXT GAME uma licença não exclusiva para armazenar, processar (incluindo moderação automática) e exibir esse conteúdo dentro da Plataforma, pelo tempo necessário para operar o serviço.
-5.2. Você declara ter os direitos necessários sobre qualquer conteúdo que enviar.
-
-6. PRIVACIDADE E DADOS PESSOAIS
-6.1. O tratamento de dados pessoais na Plataforma segue a Lei Geral de Proteção de Dados (LGPD). Dados de conversas podem ser analisados por sistemas automáticos de moderação e, mediante motivo registrado e auditado, por administradores em investigações de denúncia.
-6.2. Você pode solicitar informações sobre os dados que temos sobre você através dos canais de suporte da Plataforma.
-
-7. LIMITAÇÃO DE RESPONSABILIDADE
-7.1. A Plataforma é fornecida "como está". Não garantimos disponibilidade ininterrupta, ausência de erros, ou que toda violação destes Termos será detectada antes de causar dano.
-7.2. Na máxima extensão permitida pela lei aplicável, o NEXT GAME não se responsabiliza por danos indiretos decorrentes do uso da Plataforma ou de conteúdo publicado por outros usuários.
-
-8. SUSPENSÃO E ENCERRAMENTO DE CONTA
-8.1. Podemos suspender ou encerrar sua conta, a nosso critério, em caso de violação destes Termos.
-8.2. Você pode encerrar sua conta a qualquer momento através das configurações da conta.
-
-9. ALTERAÇÕES NESTES TERMOS
-9.1. Podemos atualizar estes Termos periodicamente. Mudanças materiais exigirão que você aceite os novos Termos antes de continuar usando a Plataforma.
-
-10. LEI APLICÁVEL
-10.1. Estes Termos são regidos pelas leis da República Federativa do Brasil.
-
-11. CONTATO
-11.1. Dúvidas sobre estes Termos ou denúncias podem ser enviadas através dos canais de suporte disponíveis na Plataforma.
-
-Ao clicar em "Li e aceito os Termos de Uso", você confirma que leu, entendeu e concorda com todo o conteúdo acima.`;
+// O texto e a versão (CURRENT_TERMS_VERSION) ficam em legal/textos.js.
 
 async function requireAuth(req, res, next) {
   try {
@@ -1066,6 +1016,7 @@ app.post(
       estimated_age,
       guardian_ack,
       terms_accepted,
+      marketing_opt_in,
     } = req.body || {};
     // Checkbox de Termos direto no cadastro (item pedido: "aparece na hora
     // do cadastro de marcar caixinha") — sem isso marcado, nem cria a conta.
@@ -1105,10 +1056,14 @@ app.post(
     if (isNaN(birthDateObj.getTime()) || birthDateObj > now || ageYears > 120) {
       return res.status(400).json({ error: 'Data de nascimento inválida' });
     }
+    // Menor de 13 não cria conta (Termos 1.1 e LGPD art. 14).
+    if (idadeEmAnos(birth_date) < IDADE_MINIMA) {
+      return res.status(403).json({ error: 'O NEXT GAME é só para maiores de 13 anos. Não criamos a conta e não guardamos seus dados.' });
+    }
     // Reforço sem custo (ECA Digital) — menor de 18 precisa confirmar que um
     // responsável está ciente. O front-end já bloqueia isso, aqui é a
     // revalidação de verdade no servidor.
-    if (ageYears < 18 && guardian_ack !== true) {
+    if (idadeEmAnos(birth_date) < 18 && guardian_ack !== true) {
       return res.status(400).json({ error: 'Confirme que um responsável está ciente do seu uso da plataforma pra continuar.' });
     }
     const existingUsername = await db.get('SELECT id FROM users WHERE username = ?', [username]);
@@ -1165,7 +1120,7 @@ app.post(
     const verificationCode = generateEmailVerificationCode();
     const verificationExpires = new Date(Date.now() + 15 * 60 * 1000).toISOString();
 
-    const guardianAckValue = ageYears < 18 && guardian_ack === true ? new Date().toISOString() : null;
+    const guardianAckValue = idadeEmAnos(birth_date) < 18 && guardian_ack === true ? new Date().toISOString() : null;
     await db.run(
       `INSERT INTO users (
         id, username, password_hash, email, email_verified, verification_code, verification_expires,
@@ -1206,6 +1161,8 @@ app.post(
       id,
     ]);
     logAudit({ id, username }, 'terms_accept', 'user', id, { version: CURRENT_TERMS_VERSION, via: 'cadastro' });
+    await privacidade.registrarConsentimento(id, 'termos', true, 'cadastro');
+    if (marketing_opt_in === true) await privacidade.definirNovidades(id, true, 'cadastro');
 
     sendVerificationEmail(email, verificationCode, username).catch((err) =>
       console.error('Falha ao enviar e-mail de verificação:', err)
@@ -1431,7 +1388,7 @@ app.post(
 // Versão pública (sem login) — pra quem ainda está no cadastro conseguir ler
 // o texto antes de marcar a caixinha, já que ainda não tem sessão nenhuma.
 app.get('/api/terms/public', (req, res) => {
-  res.json({ version: CURRENT_TERMS_VERSION, content: TERMS_CONTENT });
+  res.json({ version: CURRENT_TERMS_VERSION, content: termos() });
 });
 
 // ---------- VERIFICAÇÃO DE IDADE POR CÂMERA — HANDOFF PELO CELULAR ----------
@@ -1453,11 +1410,15 @@ setInterval(() => {
   }
 }, 60 * 1000).unref();
 
-app.post('/api/age-camera-pair', (req, res) => {
+// QR Code gerado aqui mesmo: antes o endereço com o token ia pra um site de terceiros.
+const qrPareamento = (req, pagina, token) =>
+  QRCode.toDataURL(`${req.protocol}://${req.get('host')}/${pagina}?token=${encodeURIComponent(token)}`, { width: 200, margin: 1 });
+
+app.post('/api/age-camera-pair', asyncHandler(async (req, res) => {
   const token = uuidv4();
   ageCameraPairings.set(token, { result: null, createdAt: Date.now() });
-  res.json({ token, expiresInMs: AGE_CAMERA_PAIR_TTL_MS });
-});
+  res.json({ token, expiresInMs: AGE_CAMERA_PAIR_TTL_MS, qr: await qrPareamento(req, 'age-camera-mobile.html', token) });
+}));
 
 app.post('/api/age-camera-pair/:token/submit', (req, res) => {
   const entry = ageCameraPairings.get(req.params.token);
@@ -1504,7 +1465,7 @@ app.post(
   asyncHandler(async (req, res) => {
     const token = uuidv4();
     phoneCameraSignaling.set(token, { offer: null, answer: null, createdAt: Date.now() });
-    res.json({ token, expiresInMs: PHONE_CAMERA_SIGNAL_TTL_MS });
+    res.json({ token, expiresInMs: PHONE_CAMERA_SIGNAL_TTL_MS, qr: await qrPareamento(req, 'phone-camera-source.html', token) });
   })
 );
 
@@ -1553,7 +1514,7 @@ app.get(
   asyncHandler(async (req, res) => {
     res.json({
       version: CURRENT_TERMS_VERSION,
-      content: TERMS_CONTENT,
+      content: termos(),
       already_accepted: req.user.terms_version === CURRENT_TERMS_VERSION,
     });
   })
@@ -1567,6 +1528,7 @@ app.post(
       CURRENT_TERMS_VERSION,
       req.user.id,
     ]);
+    await privacidade.registrarConsentimento(req.user.id, 'termos', true, 'tela_de_aceite');
     logAudit(req.user, 'terms_accept', 'user', req.user.id, { version: CURRENT_TERMS_VERSION });
     res.json({ ok: true });
   })
@@ -1875,9 +1837,10 @@ async function grantPlusFromReward(userId, days) {
 // Verifica se o Plus dado de prêmio já venceu e, se sim, rebaixa pra free —
 // nunca mexe em quem é Plus por assinatura paga (plan_source='paypal') ou
 // concedido manualmente por admin (plan_source=null), só no que veio de
-// prêmio com prazo (plan_source='reward').
+// prêmio com prazo (plan_source='reward') ou no PLUS pago já cancelado
+// ('paypal_cancelado'), que vale até o fim do período pago.
 async function checkPlanExpiry(user) {
-  if (user.plan === 'plus' && (user.plan_source === 'reward' || user.plan_source === 'coupon') && user.plan_expires_at) {
+  if (user.plan === 'plus' && ['reward', 'coupon', 'paypal_cancelado'].includes(user.plan_source) && user.plan_expires_at) {
     if (new Date(user.plan_expires_at) < new Date()) {
       await setUserPlan(user.id, 'free');
       user.plan = 'free';
@@ -1893,6 +1856,182 @@ async function checkPlanExpiry(user) {
 // e o CRUD de admin de tudo isso).
 app.use('/api/plus2', buildPlusV2Router({ db, requireAuth, requireAdmin, asyncHandler, isPlusAccount }));
 
+// Preço e período direto do PayPal, pra mostrar ANTES do botão de pagar.
+let planoPayPal = null;
+async function getPlanoPayPal(token) {
+  if (planoPayPal && Date.now() - planoPayPal.em < 60 * 60 * 1000) return planoPayPal;
+  const r = await fetch(`${paypalApiBase()}/v1/billing/plans/${process.env.PAYPAL_PLAN_ID}`, {
+    headers: { Authorization: `Bearer ${token || (await getPayPalAccessToken())}` },
+  });
+  if (!r.ok) throw new Error('Plano do PayPal indisponível: ' + r.status);
+  const p = await r.json();
+  const ciclos = p.billing_cycles || [];
+  const preco = (c) => c && c.pricing_scheme && c.pricing_scheme.fixed_price;
+  const ciclo = ciclos.find((c) => c.tenure_type === 'REGULAR');
+  const teste = ciclos.find((c) => c.tenure_type === 'TRIAL');
+  const taxa = p.payment_preferences && p.payment_preferences.setup_fee;
+  planoPayPal = {
+    em: Date.now(),
+    valor: preco(ciclo) ? Number(preco(ciclo).value) : null,
+    moeda: preco(ciclo) ? preco(ciclo).currency_code : null,
+    unidade: ciclo && ciclo.frequency ? ciclo.frequency.interval_unit : 'MONTH',
+    quantidade: (ciclo && ciclo.frequency && Number(ciclo.frequency.interval_count)) || 1,
+    taxaInicial: taxa ? Number(taxa.value) || 0 : 0,
+    teste: teste ? { valor: preco(teste) ? Number(preco(teste).value) : 0, unidade: teste.frequency.interval_unit, quantidade: Number(teste.frequency.interval_count || 1) * Number(teste.total_cycles || 1) } : null,
+  };
+  return planoPayPal;
+}
+
+async function getAssinaturaPayPal(id, token) {
+  const r = await fetch(`${paypalApiBase()}/v1/billing/subscriptions/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!r.ok) throw new Error('Assinatura indisponível no PayPal: ' + r.status);
+  return r.json();
+}
+
+// Até quando já está pago. Depois de cancelada o PayPal não informa mais a
+// próxima cobrança, aí conta um período a partir do último pagamento.
+async function pagoAte(sub, token) {
+  const b = sub.billing_info || {};
+  if (b.next_billing_time) return new Date(b.next_billing_time).toISOString();
+  const inicio = (b.last_payment && b.last_payment.time) || sub.start_time || sub.create_time;
+  const d = new Date(inicio || Date.now());
+  const p = await getPlanoPayPal(token).catch(() => ({ unidade: 'MONTH', quantidade: 1 }));
+  if (p.unidade === 'YEAR') d.setUTCFullYear(d.getUTCFullYear() + p.quantidade);
+  else if (p.unidade === 'MONTH') d.setUTCMonth(d.getUTCMonth() + p.quantidade);
+  else d.setUTCDate(d.getUTCDate() + p.quantidade * (p.unidade === 'WEEK' ? 7 : 1));
+  return d.toISOString();
+}
+
+const PAYPAL_ENCERRADA = ['CANCELLED', 'EXPIRED'];
+async function cancelarNoPayPal(id, motivo, token) {
+  const r = await fetch(`${paypalApiBase()}/v1/billing/subscriptions/${encodeURIComponent(id)}/cancel`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ reason: motivo }),
+  });
+  if (r.ok) return;
+  // Já estava cancelada lá? Então está certo.
+  const atual = await getAssinaturaPayPal(id, token);
+  if (!PAYPAL_ENCERRADA.includes(atual.status)) throw new Error('PayPal recusou o cancelamento: ' + r.status);
+}
+
+// 7 dias do CDC (art. 49). O dia da contratação não conta, por isso 8 x 24h.
+const dentroDoArrependimento = (sub) => Date.now() - new Date(sub.create_time || sub.start_time || 0).getTime() < 8 * 24 * 60 * 60 * 1000;
+
+async function abrirTicket({ user = null, category, subject, message }) {
+  const t = {
+    username: user ? user.username : null,
+    name: user ? user.full_name || user.username : 'Sistema',
+    email: (user && user.email) || 'sistema@nextgameblue.stream',
+    category, subject, message,
+  };
+  await db.run(
+    'INSERT INTO support_tickets (id, user_id, username, name, email, category, subject, message) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    [uuidv4(), user ? user.id : null, t.username, t.name, t.email, category, subject, message]
+  );
+  sendSupportTicketNotification(t).catch((err) => console.error('[support] erro ao avisar por e-mail:', err.message));
+}
+
+// O reembolso em si é feito pelo dono, no painel do PayPal (o site não mexe em dinheiro).
+const pedirReembolso = (user, subId) => abrirTicket({
+  user, category: 'cobranca', subject: 'REEMBOLSAR: arrependimento em 7 dias',
+  message: `@${user.username} desistiu do NEXTGAME PLUS dentro dos 7 dias (CDC art. 49). A assinatura ${subId} já foi cancelada. Falta devolver o valor integral: PayPal > Atividade > abra o pagamento dessa assinatura > Emitir reembolso.`,
+});
+
+const assinaturasAtivas = (userId) =>
+  db.all("SELECT * FROM subscriptions WHERE user_id = ? AND status = 'active' ORDER BY created_at DESC", [userId]);
+
+// Usado ao excluir a conta: nenhuma cobrança pode continuar depois. Quem
+// ainda está nos 7 dias também recebe o dinheiro de volta.
+async function cancelarAssinaturas(user) {
+  const ativas = await assinaturasAtivas(user.id);
+  if (!ativas.length) return;
+  if (!isPayPalConfigured()) throw new Error('PayPal não configurado');
+  const token = await getPayPalAccessToken();
+  for (const a of ativas) {
+    const sub = await getAssinaturaPayPal(a.paypal_subscription_id, token);
+    const arrependimento = dentroDoArrependimento(sub);
+    if (!PAYPAL_ENCERRADA.includes(sub.status)) await cancelarNoPayPal(a.paypal_subscription_id, 'Conta excluída pelo usuário', token);
+    await db.run("UPDATE subscriptions SET status = ?, updated_at = datetime('now') WHERE id = ?", [arrependimento ? 'withdrawn' : 'cancelled', a.id]);
+    if (arrependimento) await pedirReembolso(user, a.paypal_subscription_id);
+  }
+}
+
+app.get(
+  '/api/paypal/my-subscription',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const [a] = await assinaturasAtivas(req.user.id);
+    if (!a) {
+      const cancelado = req.user.plan === 'plus' && req.user.plan_source === 'paypal_cancelado';
+      // Cancelou mas ainda está nos 7 dias: continua podendo pedir o dinheiro de volta.
+      let arrependimento = false;
+      if (cancelado && isPayPalConfigured()) {
+        const ult = await db.get("SELECT * FROM subscriptions WHERE user_id = ? AND status = 'cancelled' ORDER BY updated_at DESC LIMIT 1", [req.user.id]);
+        try {
+          if (ult) arrependimento = dentroDoArrependimento(await getAssinaturaPayPal(ult.paypal_subscription_id, await getPayPalAccessToken()));
+        } catch (_) {}
+      }
+      return res.json({ ativa: false, acesso_ate: cancelado ? req.user.plan_expires_at : null, arrependimento });
+    }
+    let proxima = null;
+    let arrependimento = Date.now() - new Date(a.created_at + 'Z').getTime() < 8 * 24 * 60 * 60 * 1000;
+    try {
+      const sub = await getAssinaturaPayPal(a.paypal_subscription_id, await getPayPalAccessToken());
+      proxima = (sub.billing_info && sub.billing_info.next_billing_time) || null;
+      arrependimento = dentroDoArrependimento(sub);
+    } catch (err) {
+      console.error('PayPal (minha assinatura):', err.message);
+    }
+    res.json({ ativa: true, proxima_cobranca: proxima, arrependimento });
+  })
+);
+
+// Cancelar (mantém o PLUS até o fim do período pago) ou desistir em 7 dias
+// (encerra na hora e pede o reembolso).
+app.post(
+  '/api/paypal/cancel-subscription',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    if (!isPayPalConfigured()) return res.status(503).json({ error: 'PayPal não configurado no servidor.' });
+    const desistir = (req.body || {}).arrependimento === true;
+    let lista = await assinaturasAtivas(req.user.id);
+    if (!lista.length && desistir) {
+      lista = await db.all("SELECT * FROM subscriptions WHERE user_id = ? AND status = 'cancelled' ORDER BY updated_at DESC LIMIT 1", [req.user.id]);
+    }
+    if (!lista.length) return res.status(404).json({ error: 'Você não tem assinatura ativa.' });
+    try {
+      const token = await getPayPalAccessToken();
+      let ate = null;
+      const subs = [];
+      for (const a of lista) subs.push([a, await getAssinaturaPayPal(a.paypal_subscription_id, token)]);
+      if (desistir && !subs.some(([, sub]) => dentroDoArrependimento(sub))) {
+        return res.status(400).json({ error: 'O prazo de 7 dias já passou. Você ainda pode cancelar a renovação.' });
+      }
+      for (const [a, sub] of subs) {
+        const fim = await pagoAte(sub, token);
+        if (!PAYPAL_ENCERRADA.includes(sub.status)) {
+          await cancelarNoPayPal(a.paypal_subscription_id, desistir ? 'Arrependimento em 7 dias' : 'Cancelado pelo usuário no site', token);
+        }
+        const devolver = desistir && dentroDoArrependimento(sub);
+        // O "status != withdrawn" evita pedir o mesmo reembolso duas vezes (clique duplo).
+        const mudou = await db.run("UPDATE subscriptions SET status = ?, updated_at = datetime('now') WHERE id = ? AND status != 'withdrawn'", [devolver ? 'withdrawn' : 'cancelled', a.id]);
+        if (devolver && mudou.changes) await pedirReembolso(req.user, a.paypal_subscription_id);
+        if (!devolver && (!ate || fim > ate)) ate = fim;
+      }
+      if (['paypal', 'paypal_cancelado'].includes(req.user.plan_source)) {
+        if (ate && new Date(ate) > new Date()) await setUserPlan(req.user.id, 'plus', { source: 'paypal_cancelado', expiresAt: ate });
+        else await setUserPlan(req.user.id, 'free');
+      }
+      logAudit(req.user, desistir ? 'plus_withdrawal' : 'plus_cancel', 'user', req.user.id);
+      res.json({ ok: true, acesso_ate: ate });
+    } catch (err) {
+      console.error('Erro ao cancelar assinatura:', err.message);
+      res.status(502).json({ error: 'Não conseguimos cancelar agora. Tente de novo em alguns minutos ou fale com o suporte.' });
+    }
+  })
+);
+
 app.get(
   '/api/paypal/config',
   requireAuth,
@@ -1901,6 +2040,9 @@ app.get(
       configured: isPayPalConfigured(),
       clientId: isPayPalConfigured() ? process.env.PAYPAL_CLIENT_ID : null,
       planId: isPayPalConfigured() ? process.env.PAYPAL_PLAN_ID : null,
+      plano: isPayPalConfigured()
+        ? await getPlanoPayPal().catch((err) => { console.error(err.message); return null; })
+        : null,
     });
   })
 );
@@ -1921,7 +2063,7 @@ app.post(
     }
     try {
       const token = await getPayPalAccessToken();
-      const subRes = await fetch(`${paypalApiBase()}/v1/billing/subscriptions/${subscriptionId}`, {
+      const subRes = await fetch(`${paypalApiBase()}/v1/billing/subscriptions/${encodeURIComponent(subscriptionId)}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!subRes.ok) return res.status(400).json({ error: 'Assinatura não encontrada no PayPal.' });
@@ -1929,7 +2071,10 @@ app.post(
       if (sub.status !== 'ACTIVE' && sub.status !== 'APPROVED') {
         return res.status(400).json({ error: `Assinatura ainda não está ativa (status: ${sub.status}).` });
       }
-      const existing = await db.get('SELECT id FROM subscriptions WHERE paypal_subscription_id = ?', [subscriptionId]);
+      // Tem que ser do nosso plano, e uma assinatura libera uma conta só.
+      if (sub.plan_id !== process.env.PAYPAL_PLAN_ID) return res.status(400).json({ error: 'Essa assinatura não é do NEXTGAME PLUS.' });
+      const existing = await db.get('SELECT id, user_id FROM subscriptions WHERE paypal_subscription_id = ?', [subscriptionId]);
+      if (existing && existing.user_id !== req.user.id) return res.status(409).json({ error: 'Essa assinatura já está em outra conta.' });
       if (existing) {
         await db.run(
           "UPDATE subscriptions SET status = 'active', updated_at = datetime('now') WHERE paypal_subscription_id = ?",
@@ -2003,15 +2148,17 @@ app.post(
       ) {
         if (subRow) {
           await db.run(
-            "UPDATE subscriptions SET status = 'cancelled', updated_at = datetime('now') WHERE paypal_subscription_id = ?",
+            "UPDATE subscriptions SET status = 'cancelled', updated_at = datetime('now') WHERE paypal_subscription_id = ? AND status IN ('active', 'pending')",
             [subscriptionId]
           );
-          // Só derruba o plano se o Plus dessa conta veio dessa assinatura
-          // mesmo — se por acaso a pessoa também ganhou Plus de prêmio, o
-          // cancelamento do PayPal não deve tirar isso.
+          // Só derruba o plano se o Plus dessa conta veio de assinatura e não
+          // tem outra ativa — Plus de prêmio/cupom não é afetado.
           const currentUser = await db.get('SELECT plan_source FROM users WHERE id = ?', [subRow.user_id]);
-          if (currentUser && currentUser.plan_source === 'paypal') {
-            await setUserPlan(subRow.user_id, 'free');
+          if (currentUser && currentUser.plan_source === 'paypal' && !(await assinaturasAtivas(subRow.user_id)).length) {
+            // Cancelou direto no PayPal: o período já pago continua valendo.
+            const ate = event.event_type === 'BILLING.SUBSCRIPTION.CANCELLED' ? await pagoAte(resource, token) : null;
+            if (ate && new Date(ate) > new Date()) await setUserPlan(subRow.user_id, 'plus', { source: 'paypal_cancelado', expiresAt: ate });
+            else await setUserPlan(subRow.user_id, 'free');
           }
         }
       }
@@ -7678,7 +7825,7 @@ app.post(
     // infraestrutura de suporte que já existe (mesma tabela, mesmo painel
     // admin) — só uma categoria nova, pra separar bug técnico de
     // reclamação/dúvida na hora de olhar os tickets.
-    const validCategories = ['reclamacao', 'duvida', 'denuncia', 'conta_banida', 'cobranca', 'bug', 'outro'];
+    const validCategories = ['reclamacao', 'duvida', 'denuncia', 'conta_banida', 'cobranca', 'privacidade', 'bug', 'outro'];
     const categoryValue = validCategories.includes(category) ? category : 'outro';
 
     // Se tiver sessão válida (logado), usa os dados da conta — mesmo que a
@@ -7728,6 +7875,15 @@ app.post(
     res.json({ ok: true, id });
   })
 );
+
+const privacidade = registrarPrivacidade({
+  app, db, io, uuidv4, requireAuth, asyncHandler, logAudit, cancelarAssinaturas, abrirTicket, isR2Configured, getR2Client, secret: SESSION_SECRET,
+});
+// Todo e-mail pra usuário leva o link de descadastro no rodapé.
+setUnsubscribeResolver(async (email) => {
+  const u = await db.get('SELECT id, marketing_opt_in FROM users WHERE email = ? OR backup_email = ?', [email, email]);
+  return u ? { url: privacidade.linkDescadastro(u.id), optIn: !!u.marketing_opt_in } : null;
+});
 
 // ---------- ADMIN ----------
 
@@ -9010,12 +9166,28 @@ app.get(
 
 // ---------- SOCKET.IO: chat + sinalização WebRTC ----------
 
+function lerSessaoDoCookie(req) {
+  try {
+    const valor = new Cookies(req, null, { keys: [SESSION_SECRET] }).get('session', { signed: true });
+    return valor ? JSON.parse(Buffer.from(valor, 'base64').toString('utf8')) : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 io.use(async (socket, next) => {
   // O cliente busca /api/me (autenticado via cookie de sessão) antes de conectar
   // e envia o userId no handshake. Aqui revalidamos esse userId contra o banco.
   try {
     const userId = socket.handshake.auth && socket.handshake.auth.userId;
     if (!userId) return next(new Error('userId ausente no handshake'));
+    // SEGURANÇA: o id vem do navegador, então sozinho não prova nada (dava pra
+    // entrar no chat como outra pessoa só sabendo o id dela). Tem que bater
+    // com o cookie de login assinado, e a sessão não pode ter sido encerrada.
+    const sessao = lerSessaoDoCookie(socket.request);
+    if (!sessao || sessao.userId !== userId) return next(new Error('Sessão inválida'));
+    const ativa = await db.get('SELECT revoked FROM user_sessions WHERE id = ? AND user_id = ?', [sessao.sessionId || '', userId]);
+    if (!ativa || ativa.revoked) return next(new Error('Sessão encerrada'));
     const user = await db.get('SELECT * FROM users WHERE id = ?', [userId]);
     if (!user || user.is_banned) return next(new Error('Usuário inválido ou banido'));
     socket.user = user;
@@ -10004,6 +10176,10 @@ async function main() {
   httpServer.listen(PORT, () => {
     console.log(`NEXT GAME rodando em http://localhost:${PORT}`);
   });
+
+  // Apaga o que já passou do prazo da Política de Privacidade (1x por dia).
+  setTimeout(privacidade.limparDadosVencidos, 60 * 1000);
+  setInterval(privacidade.limparDadosVencidos, 24 * 60 * 60 * 1000);
 
   // IA copiloto: roda a análise automaticamente a cada 30 minutos (além do
   // botão "Analisar agora" no painel ROOT, que chama a mesma função na

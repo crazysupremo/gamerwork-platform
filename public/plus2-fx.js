@@ -339,8 +339,8 @@
 
   // ------------------------------------------------------------ tsParticles (motor open source)
   // https://github.com/tsparticles/tsparticles (licença MIT). Carregado sob demanda
-  // da CDN — não entra no zip. Se não carregar (sem internet), o resto dos efeitos continua.
-  const TSP_URL = 'https://cdn.jsdelivr.net/npm/tsparticles@3.9.1/tsparticles.bundle.min.js';
+  // do próprio site (nada de terceiros). Se não carregar, o resto dos efeitos continua.
+  const TSP_URL = '/vendor/tsparticles.bundle.min.js';
   let tspLoad = null, tspC = null, tspTok = 0;
   function loadTsp() {
     if (global.tsParticles) return Promise.resolve(global.tsParticles);
@@ -401,10 +401,15 @@
   }
   function applyFont(name) {
     if (!name) return;
-    const id = 'pv2-cfx-font';
-    let l = doc.getElementById(id);
-    if (!l) { l = doc.createElement('link'); l.id = id; l.rel = 'stylesheet'; doc.head.appendChild(l); }
-    l.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(name).replace(/%20/g, '+') + ':wght@400;600;800&display=swap';
+    // Fonte que já vem com o site (/fonts/fonts.css) não precisa do Google; as
+    // outras só depois do "Aceitar" no aviso de cookies.
+    const local = /^(Inter|Rajdhani|Baloo 2|Poppins|Sora|Exo 2|Orbitron|Space Grotesk|Audiowide|Playfair Display|Nunito|Fredoka)$/i.test(name);
+    if (!local && global.NGConsent) global.NGConsent.onAllow(() => {
+      const id = 'pv2-cfx-font';
+      let l = doc.getElementById(id);
+      if (!l) { l = doc.createElement('link'); l.id = id; l.rel = 'stylesheet'; doc.head.appendChild(l); }
+      l.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(name).replace(/%20/g, '+') + ':wght@400;600;800&display=swap';
+    });
     const root = doc.documentElement;
     root.style.setProperty('--pv2-font-body', '"' + name + '"');
     root.style.setProperty('--pv2-font-display', '"' + name + '"');

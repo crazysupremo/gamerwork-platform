@@ -136,13 +136,12 @@
   // animados; os de canvas (stars/embers/matrix/petals/snow) são leves e
   // pausam sozinhos quando a aba fica escondida ou no "modo desempenho".
   const FONT_PACKS = {
-    modern: { body: "'Inter', 'Segoe UI', system-ui, sans-serif", display: "'Sora', 'Inter', sans-serif", google: 'family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700;800' },
-    tech: { body: "'Exo 2', 'Segoe UI', system-ui, sans-serif", display: "'Orbitron', 'Exo 2', sans-serif", google: 'family=Exo+2:wght@400;500;600;700&family=Orbitron:wght@500;700;800' },
-    retro: { body: "'Space Grotesk', 'Segoe UI', system-ui, sans-serif", display: "'Audiowide', 'Space Grotesk', sans-serif", google: 'family=Space+Grotesk:wght@400;500;600;700&family=Audiowide' },
-    elegant: { body: "'Inter', 'Segoe UI', system-ui, sans-serif", display: "'Playfair Display', Georgia, serif", google: 'family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800' },
-    soft: { body: "'Nunito', 'Segoe UI', system-ui, sans-serif", display: "'Fredoka', 'Nunito', sans-serif", google: 'family=Nunito:wght@400;600;700;800&family=Fredoka:wght@500;600;700' },
+    modern: { body: "'Inter', 'Segoe UI', system-ui, sans-serif", display: "'Sora', 'Inter', sans-serif" },
+    tech: { body: "'Exo 2', 'Segoe UI', system-ui, sans-serif", display: "'Orbitron', 'Exo 2', sans-serif" },
+    retro: { body: "'Space Grotesk', 'Segoe UI', system-ui, sans-serif", display: "'Audiowide', 'Space Grotesk', sans-serif" },
+    elegant: { body: "'Inter', 'Segoe UI', system-ui, sans-serif", display: "'Playfair Display', Georgia, serif" },
+    soft: { body: "'Nunito', 'Segoe UI', system-ui, sans-serif", display: "'Fredoka', 'Nunito', sans-serif" },
   };
-  const loadedFonts = {};
   function applyFont(fontKey) {
     const pack = FONT_PACKS[fontKey];
     const root = document.documentElement;
@@ -151,13 +150,6 @@
       root.style.removeProperty('--pv2-font-body');
       root.style.removeProperty('--pv2-font-display');
       return;
-    }
-    if (!loadedFonts[fontKey]) {
-      loadedFonts[fontKey] = true;
-      const link = document.createElement('link');
-      link.rel = 'stylesheet';
-      link.href = 'https://fonts.googleapis.com/css2?' + pack.google + '&display=swap';
-      document.head.appendChild(link);
     }
     root.style.setProperty('--pv2-font-body', pack.body);
     root.style.setProperty('--pv2-font-display', pack.display);

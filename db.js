@@ -1101,6 +1101,23 @@ async function initDb() {
     )
   `);
 
+  // ---------- PRIVACIDADE (LGPD) ----------
+  // Prova de cada aceite/recusa: o quê, qual versão, quando e por onde.
+  await run(`
+    CREATE TABLE IF NOT EXISTS consent_logs (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      version TEXT,
+      granted INTEGER NOT NULL,
+      via TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )
+  `);
+  await run('CREATE INDEX IF NOT EXISTS idx_consent_logs_user ON consent_logs(user_id)');
+  await ensureColumn('users', 'marketing_opt_in INTEGER NOT NULL DEFAULT 0');
+  await ensureColumn('blocked_messages', 'attachment TEXT');
+
   // ---------- JOGOS SALVOS ("biblioteca" pessoal na barra lateral) ----------
   await run(`
     CREATE TABLE IF NOT EXISTS saved_games (

@@ -1,5 +1,19 @@
 [
   {
+    "version": "0.99.4",
+    "date": "2026-12-07",
+    "changes": [
+      "Novos Termos de Uso e Política de Privacidade, em páginas próprias. Todo mundo precisa aceitar de novo ao entrar.",
+      "Aviso de cookies com Recusar e Aceitar. Conteúdo de outros sites, como o YouTube, só carrega se você permitir.",
+      "Em Configurações > Privacidade: baixar meus dados, excluir minha conta e escolher se quer receber novidades por e-mail.",
+      "NEXTGAME PLUS: preço e renovação aparecem antes de pagar, dá para cancelar no mesmo lugar e há 7 dias para desistir com reembolso.",
+      "Cadastro bloqueado para menores de 13 anos.",
+      "Mais segurança: o chat agora confere o login de verdade antes de conectar.",
+      "Formulário de suporte corrigido (dava erro ao enviar).",
+      "Acessibilidade: uso por teclado, leitores de tela e textos com mais contraste."
+    ]
+  },
+  {
     "version": "0.99.3",
     "date": "2026-11-24",
     "changes": [

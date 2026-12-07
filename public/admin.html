@@ -5,8 +5,8 @@
 <title>NEXT GAME · Admin</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon.png" />
 <link rel="apple-touch-icon" href="/assets/favicon-180.png" />
-<link rel="stylesheet" href="/style.css?v=0.99.3" />
-<link rel="stylesheet" href="/plus2-admin.css?v=0.99.3" />
+<link rel="stylesheet" href="/style.css?v=0.99.4" />
+<link rel="stylesheet" href="/plus2-admin.css?v=0.99.4" />
 <style>
   /* ==========================================================================
      REDESIGN VISUAL DO ADMIN (a pedido — "deixa mais redondo, remodele tudo
@@ -164,7 +164,7 @@
      (fundo quase preto, verde-neon, cantos cortados, fonte "Rajdhani" nos
      títulos). Fica por último de propósito pra sobrepor os estilos redondos
      de antes sem precisar apagar linha por linha. Nenhum JS foi tocado. */
-  @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Inter:wght@400;600;700&display=swap');
+  @import url('/fonts/fonts.css');
   body { background: #0a0b0d !important; color: #d8fff0; font-family: 'Inter', -apple-system, sans-serif; }
   .admin-topbar, .admin-sidebar, .admin-content { background: transparent; }
   .admin-topbar { background: #0d0f10 !important; border-bottom: 1px solid rgba(0,255,157,0.2) !important; box-shadow: none !important; }
@@ -372,7 +372,7 @@
         <div style="display:flex; align-items:center; gap:10px; margin:10px 0;">
           <span id="health-status-badge" class="health-status-badge status-saudavel">Carregando...</span>
           <button type="button" id="btn-health-check-now">🔄 Analisar agora</button>
-          <span id="health-last-run" style="font-size:12px; color:#6d7178;"></span>
+          <span id="health-last-run" style="font-size:12px; color:#9aa1ab;"></span>
         </div>
         <div id="health-checks-list"></div>
         <div id="health-summary-box" class="health-summary-box hidden"></div>
@@ -396,7 +396,7 @@
 
         <h3 style="margin-top:20px; font-size:14px; color:#949ba4;">
           Erros recentes do servidor
-          <span style="font-weight:400; color:#6d7178; font-size:12px;">— clique em "🤖 Perguntar à IA" pra tentar entender a causa e uma sugestão de correção. A IA só sugere; ninguém aplica nada sozinha em produção.</span>
+          <span style="font-weight:400; color:#9aa1ab; font-size:12px;">— clique em "🤖 Perguntar à IA" pra tentar entender a causa e uma sugestão de correção. A IA só sugere; ninguém aplica nada sozinha em produção.</span>
         </h3>
         <table id="monitoring-errors-table">
           <thead><tr><th>Hora</th><th>Origem</th><th>Mensagem</th><th>Ações</th></tr></thead>
@@ -650,8 +650,8 @@
     </div>
   </div>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-<script src="/plus2-admin.js?v=0.99.3"></script>
-<script src="/admin.js?v=0.99.3"></script>
+<script src="/vendor/chart.umd.js"></script>
+<script src="/plus2-admin.js?v=0.99.4"></script>
+<script src="/admin.js?v=0.99.4"></script>
 </body>
 </html>

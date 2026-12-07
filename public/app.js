@@ -281,9 +281,9 @@ fetch('/api/stats')
   .then((res) => res.json())
   .then((stats) => {
     document.getElementById('landing-stats').innerHTML = `
-      <div class="auth-stat"><span class="auth-stat-icon"><span class="ng-icon-wrap" data-icon="users"></span></span><span class="auth-stat-num">${stats.members}+</span><span class="auth-stat-label">Jogadores Ativos</span></div>
-      <div class="auth-stat"><span class="auth-stat-icon"><span class="ng-icon-wrap" data-icon="gamepad-2"></span></span><span class="auth-stat-num">${stats.servers}+</span><span class="auth-stat-label">Comunidades</span></div>
-      <div class="auth-stat"><span class="auth-stat-icon"><span class="ng-icon-wrap" data-icon="trophy"></span></span><span class="auth-stat-num">${stats.tournaments}+</span><span class="auth-stat-label">Torneios Realizados</span></div>
+      <div class="auth-stat"><span class="auth-stat-icon"><span class="ng-icon-wrap" data-icon="users"></span></span><span class="auth-stat-num">${stats.members}</span><span class="auth-stat-label">Jogadores cadastrados</span></div>
+      <div class="auth-stat"><span class="auth-stat-icon"><span class="ng-icon-wrap" data-icon="gamepad-2"></span></span><span class="auth-stat-num">${stats.servers}</span><span class="auth-stat-label">Comunidades</span></div>
+      <div class="auth-stat"><span class="auth-stat-icon"><span class="ng-icon-wrap" data-icon="trophy"></span></span><span class="auth-stat-num">${stats.tournaments}</span><span class="auth-stat-label">Torneios criados</span></div>
     `;
     document.querySelectorAll('#landing-stats [data-icon]').forEach((el) => {
       el.innerHTML = icon(el.getAttribute('data-icon'));
@@ -694,6 +694,11 @@ document.getElementById('wiz-goto-login').onclick = () => switchTab('login');
 
 // ECA Digital — calcula a idade a partir da data digitada e mostra/esconde
 // o aviso + checkbox extra de responsável quando dá menos de 18 anos.
+function wizIsUnder13(birthdateStr) {
+  const limite = new Date();
+  limite.setFullYear(limite.getFullYear() - 13);
+  return new Date(birthdateStr + 'T00:00:00') > limite;
+}
 function wizIsBirthdateMinor(birthdateStr) {
   if (!birthdateStr) return false;
   const birth = new Date(birthdateStr + 'T00:00:00');
@@ -704,7 +709,7 @@ function wizIsBirthdateMinor(birthdateStr) {
 document.getElementById('wiz-birthdate').addEventListener('change', () => {
   const birthdate = document.getElementById('wiz-birthdate').value;
   const notice = document.getElementById('wiz-minor-notice');
-  const isMinor = wizIsBirthdateMinor(birthdate);
+  const isMinor = wizIsBirthdateMinor(birthdate) && !wizIsUnder13(birthdate);
   notice.classList.toggle('hidden', !isMinor);
   if (!isMinor) document.getElementById('wiz-minor-guardian-ack').checked = false;
 });
@@ -725,6 +730,7 @@ document.getElementById('wiz-step1-next').onclick = () => {
   // obrigatória no cadastro (ver nota completa no servidor).
   if (!birthdate) return (errorEl.textContent = 'Preencha sua data de nascimento.');
   if (new Date(birthdate) > new Date()) return (errorEl.textContent = 'Data de nascimento inválida.');
+  if (wizIsUnder13(birthdate)) return (errorEl.textContent = 'O NEXT GAME é só para maiores de 13 anos.');
   // Reforço sem custo (ECA Digital): menor de 18 precisa confirmar que um
   // responsável está ciente antes de seguir no cadastro.
   if (wizIsBirthdateMinor(birthdate) && !document.getElementById('wiz-minor-guardian-ack').checked) {
@@ -763,22 +769,9 @@ document.getElementById('wiz-submit').onclick = async () => {
     estimated_age: wizardState.estimatedAge,
     guardian_ack: document.getElementById('wiz-minor-guardian-ack').checked,
     terms_accepted: true,
+    marketing_opt_in: document.getElementById('wiz-marketing-checkbox').checked,
   };
   await authRequest('/api/register', body);
-};
-
-// Link "Termos de Uso e Diretrizes da Comunidade" no cadastro — quem ainda
-// não tem conta não consegue ver /api/terms (exige login), por isso usa a
-// versão pública /api/terms/public só pra leitura antes de aceitar.
-document.getElementById('wiz-terms-link').onclick = async (e) => {
-  e.preventDefault();
-  let content = 'Não foi possível carregar os Termos agora — verifique sua conexão.';
-  try {
-    const res = await fetch('/api/terms/public');
-    const data = await res.json();
-    content = data.content || content;
-  } catch (_) {}
-  alert(content);
 };
 
 // ---------- Verificação de idade por câmera (opcional, ECA Digital) ----------
@@ -870,8 +863,7 @@ document.getElementById('btn-age-camera-qr').onclick = async () => {
     const res = await fetch('/api/age-camera-pair', { method: 'POST' });
     const data = await res.json();
     ageCameraPairToken = data.token;
-    const mobileUrl = `${location.origin}/age-camera-mobile.html?token=${encodeURIComponent(data.token)}`;
-    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(mobileUrl)}`;
+    qrImg.src = data.qr;
     qrImg.style.visibility = 'visible';
     qrStatus.textContent = 'Escaneie com a câmera do celular:';
     startAgeCameraPairPolling();
@@ -1547,7 +1539,7 @@ async function renderDmInfoPanel() {
     <div class="dm-info-card">
       <div class="member-avatar-wrap" style="width:64px; height:64px; margin:0 auto 8px;">
         <div class="member-avatar ${avatarFrameClass(user)}" style="width:64px; height:64px; font-size:24px;">${renderAvatarHtml(user)}</div>
-        <span class="member-status-dot" style="${isOnline ? '' : 'background:#6d7178;'}"></span>
+        <span class="member-status-dot" style="${isOnline ? '' : 'background:#9aa1ab;'}"></span>
       </div>
       <div style="text-align:center; font-weight:700;">${escapeHtml(user.username)}</div>
       <div style="text-align:center;" class="user-tag-inline">${escapeHtml(userTag(user))}</div>
@@ -4186,7 +4178,7 @@ async function loadDmConversations() {
     row.innerHTML = `
       <div class="member-avatar-wrap">
         <div class="member-avatar ${avatarFrameClass(c.other_user)}">${renderAvatarHtml(c.other_user)}</div>
-        <span class="member-status-dot" style="${isOnline ? '' : 'background:#6d7178;'}"></span>
+        <span class="member-status-dot" style="${isOnline ? '' : 'background:#9aa1ab;'}"></span>
       </div>
       <span class="friend-name" style="flex:1; min-width:0;">
         <strong style="${c.unread_count > 0 ? 'color:#fff;' : ''}">${escapeHtml(c.other_user.username)}</strong><span class="user-tag-inline">${escapeHtml(userTag(c.other_user))}</span>
@@ -4316,7 +4308,7 @@ async function loadFriends() {
     row.innerHTML = `
       <div class="member-avatar-wrap">
         <div class="member-avatar ${avatarFrameClass(f.user)}">${renderAvatarHtml(f.user)}</div>
-        <span class="member-status-dot" style="${isOnline ? '' : 'background:#6d7178;'}"></span>
+        <span class="member-status-dot" style="${isOnline ? '' : 'background:#9aa1ab;'}"></span>
       </div>
       <span class="friend-name">${escapeHtml(f.user.username)}<span class="user-tag-inline">${escapeHtml(userTag(f.user))}</span>${f.user.status_message ? ` <span class="friend-status">🎮 ${escapeHtml(f.user.status_message)}</span>` : ''}</span>
       <div class="friend-actions">
@@ -5576,6 +5568,7 @@ document.querySelectorAll('#modal-profile .settings-sidebar-item').forEach((tabB
     if (tab === 'privacidade') {
       loadBlockedUsers();
       loadIntegrations();
+      window.loadPrivacyPrefs();
     }
     if (tab === 'notificacoes') loadNotificationPrefs();
     if (tab === 'plus') openPlusUpgradeModal();
@@ -6211,6 +6204,9 @@ async function openPlusUpgradeModal() {
   buttonContainer.innerHTML = '';
   alreadyEl.classList.add('hidden');
   notConfiguredEl.classList.add('hidden');
+  const termsBox = document.getElementById('plus-terms-box');
+  termsBox.classList.add('hidden');
+  window.loadMySubscription();
   // Cupom de resgate fica sempre disponível: além do PLUS, existem cupons de
   // parceiros que liberam temas exclusivos (ex.: Magic Tank).
   document.getElementById('redeem-code-box').classList.remove('hidden');
@@ -6225,7 +6221,18 @@ async function openPlusUpgradeModal() {
       if (!config.configured) {
         notConfiguredEl.classList.remove('hidden');
       } else {
+        // Preço e regras primeiro; o PayPal só carrega quando a pessoa clica.
+        window.renderPlusTerms(config.plano);
+        termsBox.classList.remove('hidden');
+        const payBtn = document.getElementById('btn-load-paypal');
+        payBtn.classList.remove('hidden');
+        payBtn.disabled = false;
+        payBtn.onclick = async () => {
+        payBtn.disabled = true;
+        errorEl.textContent = '';
+        try {
         await loadPayPalSdk(config.clientId);
+        payBtn.classList.add('hidden');
         window.paypal
           .Buttons({
             style: { shape: 'pill', color: 'gold', layout: 'vertical', label: 'subscribe' },
@@ -6246,6 +6253,8 @@ async function openPlusUpgradeModal() {
                 errorEl.textContent = '';
                 alreadyEl.classList.remove('hidden');
                 buttonContainer.innerHTML = '';
+                termsBox.classList.add('hidden');
+                window.loadMySubscription();
                 loadUploadLimits();
                 showCopyToast('🎉 Bem-vindo ao NEXTGAME PLUS!');
                 mountPlusV2Personalization();
@@ -6258,6 +6267,11 @@ async function openPlusUpgradeModal() {
             },
           })
           .render('#paypal-button-container');
+        } catch (err) {
+          payBtn.disabled = false;
+          errorEl.textContent = err.message || 'Erro ao carregar o PayPal.';
+        }
+        };
       }
     } catch (err) {
       errorEl.textContent = err.message || 'Erro ao carregar o PayPal.';
@@ -6316,7 +6330,7 @@ async function mountPlusV2Personalization() {
 }
 
 document.getElementById('btn-plus-promo-scroll').onclick = () => {
-  document.getElementById('paypal-button-container').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  (document.querySelector('#plus-terms-box:not(.hidden), #plus-manage:not(.hidden)') || document.getElementById('paypal-button-container')).scrollIntoView({ behavior: 'smooth', block: 'center' });
 };
 document.getElementById('nav-plus-upgrade').onclick = () => {
   document.getElementById('footer-more-menu').classList.add('hidden');
@@ -9672,7 +9686,29 @@ let ytPlayerReady = false;
 let currentMusicState = null;
 let musicLastEndedIndex = -1; // evita mandar "acabou" mais de uma vez pro mesmo índice
 
+// O YouTube só é chamado quando a pessoa abre a música da sala E aceitou
+// conteúdo externo (ou clicou em "Carregar o player do YouTube").
+let ytApiRequested = false;
+function loadYouTubeApi() {
+  document.getElementById('btn-load-youtube').classList.add('hidden');
+  if (ytApiRequested) return;
+  ytApiRequested = true;
+  const s = document.createElement('script');
+  s.src = 'https://www.youtube.com/iframe_api';
+  s.onerror = () => {
+    ytApiRequested = false;
+    s.remove();
+    document.getElementById('btn-load-youtube').classList.remove('hidden');
+  };
+  document.head.appendChild(s);
+}
+document.getElementById('btn-load-youtube').onclick = loadYouTubeApi;
+
 function ensureMusicPlayerReady() {
+  if (!ytApiRequested) {
+    if (NGConsent.allowed()) loadYouTubeApi();
+    else document.getElementById('btn-load-youtube').classList.remove('hidden');
+  }
   if (ytPlayer || typeof YT === 'undefined' || !YT.Player) return;
   ytPlayer = new YT.Player('music-player-mount', {
     height: '100%',
@@ -9702,6 +9738,7 @@ window.onYouTubeIframeAPIReady = function () {
 };
 
 function syncMusicPlayer(state) {
+  if (!ytPlayer && state.currentTrack) ensureMusicPlayerReady();
   if (!ytPlayer || !ytPlayerReady) return;
   if (!state.currentTrack) {
     try { ytPlayer.stopVideo(); } catch (_) {}
@@ -10778,8 +10815,7 @@ document.getElementById('btn-camera-from-phone').onclick = async () => {
       return;
     }
     phoneCameraToken = data.token;
-    const mobileUrl = `${location.origin}/phone-camera-source.html?token=${encodeURIComponent(data.token)}`;
-    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(mobileUrl)}`;
+    qrImg.src = data.qr;
     qrImg.style.visibility = 'visible';
     statusEl.textContent = 'Escaneie com a câmera do celular:';
     startPhoneCameraSignaling(data.token);

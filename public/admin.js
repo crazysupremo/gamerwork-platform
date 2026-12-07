@@ -234,8 +234,8 @@ responsive: true,
 animation: false,
 plugins: { legend: { display: false } },
 scales: {
-x: { ticks: { color: '#6d7178', maxTicksLimit: 6 }, grid: { color: '#26272e' } },
-y: { ticks: { color: '#6d7178' }, grid: { color: '#26272e' }, beginAtZero: true },
+x: { ticks: { color: '#9aa1ab', maxTicksLimit: 6 }, grid: { color: '#26272e' } },
+y: { ticks: { color: '#9aa1ab' }, grid: { color: '#26272e' }, beginAtZero: true },
 },
 };
 const dataset = (label, color) => ({ label, data: [], borderColor: color, backgroundColor: color + '22', fill: true, tension: 0.3, pointRadius: 0 });
@@ -770,6 +770,7 @@ reclamacao: 'Reclamação',
 duvida: 'Dúvida',
 conta_banida: 'Recurso de banimento',
 cobranca: 'Cobrança/Plus',
+privacidade: '🔐 Privacidade/dados',
 denuncia: 'Denúncia',
 bug: '🐞 Erro/bug do site',
 outro: 'Outro',

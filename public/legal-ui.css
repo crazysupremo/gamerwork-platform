@@ -1,0 +1,32 @@
+/* Aviso de cookies: ocupa a própria faixa no rodapé; a tela sobe para dar lugar. */
+#ng-consent{position:fixed;left:0;right:0;bottom:0;z-index:100000;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:center;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:#1b1d25;border-top:1px solid #3d4150;color:#e9ebf2;font-size:14px;line-height:1.45}
+#ng-consent p{margin:0;max-width:680px;flex:1 1 320px}
+#ng-consent a,.privacy-data-box a,.plus-terms-box a,.checkbox-row a,#modal-delete-account a{color:#a9b4ff;text-decoration:underline}
+#ng-consent div{display:flex;gap:10px}
+#ng-consent button{min-width:112px;padding:10px 16px;border-radius:9px;border:1px solid #7d88ff;background:#2b3050;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+#ng-consent button:hover{background:#3a4170}
+
+.ng-consent-open .app{height:calc(100vh - var(--ng-consent-h,0px));height:calc(100dvh - var(--ng-consent-h,0px))}
+.ng-consent-open #auth-screen,.ng-consent-open .modal-overlay{padding-bottom:var(--ng-consent-h,0px)}
+
+.privacy-data-box,.plus-terms-box{margin:18px 0;padding:16px;border:1px solid #3a3c48;border-radius:12px;background:rgba(0,0,0,.22);font-size:14px;line-height:1.5}
+.privacy-data-box h3,.plus-terms-box h3{margin:0 0 8px;font-size:16px}
+.plus-terms-box ul{margin:8px 0 10px;padding-left:20px}
+.plus-terms-box li{margin:4px 0}
+.plus-price-line{font-size:17px;font-weight:700;margin:0 0 6px}
+.privacy-data-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.privacy-data-actions button{padding:10px 14px;border-radius:9px;border:1px solid #4a4d5c;background:#2b2d38;color:#eef0f6;font:inherit;cursor:pointer}
+.privacy-data-actions button.danger,#btn-confirm-delete-account{background:#a3262c;border-color:#c9474d;color:#fff}
+.music-load-btn{width:100%;padding:12px;border-radius:9px;border:1px solid #4a4d5c;background:#2b2d38;color:#eef0f6;cursor:pointer}
+
+/* Teclado */
+.skip-link{position:fixed;left:12px;top:-60px;z-index:100001;padding:10px 16px;border-radius:8px;background:#fff;color:#14151a;font-weight:700}
+.skip-link:focus{top:12px}
+:focus-visible{outline:3px solid #ffd166 !important;outline-offset:2px}
+.modal-overlay > :focus,.modal-overlay > :focus-visible{outline:none !important}
+.ng-consent-open .auth-card{max-height:calc(100dvh - 96px - var(--ng-consent-h,0px))}
+.checkbox-row span,#terms-content-box{text-align:left}
+#btn-confirm-delete-account{background:#a3262c !important;color:#fff !important}
+.ng-consent-open .auth-split{min-height:calc(100dvh - var(--ng-consent-h,0px))}
+.ng-consent-open .auth-card.auth-card{max-height:calc(100dvh - 96px - var(--ng-consent-h,0px)) !important}
+input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #a9b4ff !important;outline-offset:1px}

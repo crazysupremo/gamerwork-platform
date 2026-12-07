@@ -15,13 +15,17 @@ try { if (localStorage.getItem('pv2_last_theme') === 'noite-de-lancamento') docu
 </script>
 
 <meta name="theme-color" content="#14151a" />
-<link rel="stylesheet" href="/style.css?v=0.99.3" />
-<link rel="stylesheet" href="/plus2.css?v=0.99.3" />
+<link rel="stylesheet" href="/fonts/fonts.css?v=0.99.4" />
+<link rel="stylesheet" href="/style.css?v=0.99.4" />
+<link rel="stylesheet" href="/plus2.css?v=0.99.4" />
+<link rel="stylesheet" href="/legal-ui.css?v=0.99.4" />
+<script src="/consent.js?v=0.99.4"></script>
 </head>
 <body>
 
 <!-- Tela de carregamento — some assim que a gente decide se mostra o login
      ou entra direto (evita piscar a tela de login pra depois logar sozinho). -->
+<a class="skip-link" href="#message-input">Pular para a conversa</a>
 <div id="boot-loading" class="boot-loading">
   <div class="nb-boot-sun" aria-hidden="true"></div>
   <img src="/assets/logo.png" alt="NEXT GAME" class="boot-loading-logo" />
@@ -138,7 +142,7 @@ try { if (localStorage.getItem('pv2_last_theme') === 'noite-de-lancamento') docu
             <span class="ng-icon-wrap" data-icon="shield-check"></span> Proteção BlueX ativa
           </span>
           <span class="auth-trust-badge">
-            <span class="ng-icon-wrap" data-icon="badge-check"></span> Monitoramento de erros 24/7
+            <span class="ng-icon-wrap" data-icon="badge-check"></span> Monitoramento automático de erros
           </span>
           <span class="auth-trust-badge">
             <span class="ng-icon-wrap" data-icon="sparkles"></span> Suporte com IA
@@ -164,7 +168,7 @@ try { if (localStorage.getItem('pv2_last_theme') === 'noite-de-lancamento') docu
             <span class="auth-feature-icon"><span class="ng-icon-wrap" data-icon="shield-check"></span></span>
             <div class="auth-feature-text">
               <strong>Proteção BlueX</strong>
-              <p>Segurança avançada para manter você e sua comunidade sempre protegidos.</p>
+              <p>Filtros automáticos e moderação para deixar a comunidade mais segura.</p>
             </div>
           </div>
           <div class="auth-feature">
@@ -190,7 +194,10 @@ try { if (localStorage.getItem('pv2_last_theme') === 'noite-de-lancamento') docu
           © 2026 NEXT GAME. Todos os direitos reservados. ·
           <a href="#" id="link-safety-info" class="auth-left-footer-link">Segurança e proteção de menores</a> ·
           <a href="#" id="link-downloads" class="auth-left-footer-link">📥 Downloads</a> ·
-          <a href="#" id="link-support" class="auth-left-footer-link">Fale com o suporte</a>
+          <a href="#" id="link-support" class="auth-left-footer-link">Fale com o suporte</a> ·
+          <a href="/termos" target="_blank" rel="noopener" class="auth-left-footer-link">Termos</a> ·
+          <a href="/privacidade" target="_blank" rel="noopener" class="auth-left-footer-link">Privacidade</a> ·
+          <a href="#" data-open-consent class="auth-left-footer-link">Cookies</a>
         </p>
         <p class="auth-left-powered-by">
           Powered by <strong>Blue Sports Games</strong>.
@@ -244,7 +251,7 @@ try { if (localStorage.getItem('pv2_last_theme') === 'noite-de-lancamento') docu
       <div id="wizard-panel-1" class="wizard-panel">
         <h2 class="wizard-title">CRIAR SUA CONTA</h2>
         <p class="wizard-subtitle">Vamos criar suas informações básicas.</p>
-        <label class="wizard-label">Nome completo</label>
+        <label class="wizard-label">Nome (opcional)</label>
         <input type="text" id="wiz-fullname" placeholder="Digite seu nome" />
         <label class="wizard-label">Username</label>
         <input type="text" id="wiz-username" placeholder="Escolha seu username" required />
@@ -348,7 +355,11 @@ try { if (localStorage.getItem('pv2_last_theme') === 'noite-de-lancamento') docu
         </div>
         <label class="checkbox-row wizard-consent">
           <input type="checkbox" id="wiz-terms-checkbox" />
-          Li e concordo com os <a href="#" id="wiz-terms-link">Termos de Uso e Diretrizes da Comunidade</a> — inclusive a parte sobre proteção de crianças e adolescentes.
+          <span>Li e concordo com os <a href="/termos" target="_blank" rel="noopener">Termos de Uso</a> e li a <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>.</span>
+        </label>
+        <label class="checkbox-row wizard-consent">
+          <input type="checkbox" id="wiz-marketing-checkbox" />
+          <span>Quero receber novidades e promoções por e-mail (opcional).</span>
         </label>
         <p id="wiz-terms-error" class="auth-error"></p>
         <div class="wizard-actions">
@@ -396,13 +407,17 @@ try { if (localStorage.getItem('pv2_last_theme') === 'noite-de-lancamento') docu
       <div id="terms-content-box" style="max-height:260px; overflow-y:auto; white-space:pre-wrap; font-size:12.5px; line-height:1.5; background:#1e1f22; border:1px solid #3a3c42; border-radius:8px; padding:12px; margin-bottom:12px;"></div>
       <label class="checkbox-row">
         <input type="checkbox" id="terms-accept-checkbox" required />
-        Li e aceito os Termos de Uso e as Diretrizes da Comunidade.
+        <span>Li e aceito os <a href="/termos" target="_blank" rel="noopener">Termos de Uso</a> e li a <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>.</span>
       </label>
       <button type="submit" id="btn-terms-accept-submit" disabled>✅ Continuar</button>
       <p id="terms-accept-error" class="auth-error"></p>
       <div style="display:flex; justify-content:flex-end; margin-top:8px;">
         <button type="button" id="btn-logout-from-terms" class="link-btn">Sair</button>
       </div>
+      <p class="hint" style="margin-top:10px;">Não quer aceitar? Você pode
+        <button type="button" class="link-btn" data-export-data>baixar seus dados</button> ou
+        <button type="button" class="link-btn" data-delete-account>excluir a conta</button>.
+      </p>
     </form>
 
       <p id="auth-error" class="auth-error"></p>
@@ -986,6 +1001,7 @@ try { if (localStorage.getItem('pv2_last_theme') === 'noite-de-lancamento') docu
         <div id="voice-music-col" class="voice-chat-col hidden">
           <div class="voice-chat-header"><span class="ng-icon-wrap" data-icon="music"></span> NEXT Music</div>
           <div id="music-now-playing" class="music-now-playing">
+            <button type="button" id="btn-load-youtube" class="music-load-btn hidden">Carregar o player do YouTube</button>
             <div id="music-player-mount"></div>
             <div id="music-now-playing-info" class="music-now-playing-info">Fila vazia — adicione uma música</div>
             <div class="music-controls">
@@ -1458,6 +1474,20 @@ try { if (localStorage.getItem('pv2_last_theme') === 'noite-de-lancamento') docu
       <button type="button" id="link-support-settings" class="profile-preview-action-btn">
         <span class="ng-icon-wrap" data-icon="headphones"></span> Fale com o suporte
       </button>
+
+      <div class="privacy-data-box">
+        <h3>Meus dados</h3>
+        <label class="checkbox-row">
+          <input type="checkbox" id="marketing-opt-in" />
+          <span>Receber novidades e promoções por e-mail</span>
+        </label>
+        <div class="privacy-data-actions">
+          <button type="button" data-export-data>Baixar meus dados</button>
+          <button type="button" data-open-consent>Cookies</button>
+          <button type="button" class="danger" data-delete-account>Excluir minha conta</button>
+        </div>
+        <p class="hint"><a href="/termos" target="_blank" rel="noopener">Termos de Uso</a> · <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a></p>
+      </div>
     </div>
 
     <div id="settings-tab-notificacoes" class="manage-tab-panel hidden">
@@ -1499,38 +1529,29 @@ try { if (localStorage.getItem('pv2_last_theme') === 'noite-de-lancamento') docu
         Assinatura ainda não está disponível — o administrador precisa configurar o PayPal.
       </div>
 
-      <!-- Cláusula de doação — vale pra NEXTGAME PLUS, NEXT Coins, recarga,
-           passe de batalha, itens da loja e qualquer benefício virtual deste
-           site. Fica visível ANTES do botão de pagamento, de propósito. -->
-      <div id="donation-clause-box" class="donation-clause-box">
-        <div class="donation-clause-title"><span class="ng-icon-wrap" data-icon="info"></span> Cláusula de doação</div>
-        <p>
-          Todo valor pago neste site (assinatura NEXTGAME PLUS, NEXT Coins, recarga, passe de batalha, itens da
-          loja virtual e qualquer outro benefício digital) é uma <strong>DOAÇÃO voluntária</strong> para manter o
-          projeto NEXT GAME em funcionamento — servidor, infraestrutura, manutenção e evolução da plataforma.
-          Não é venda com direito de arrependimento.
-        </p>
-        <p>
-          Itens, selos, cupons e benefícios são digitais e de uso exclusivo dentro da plataforma.
-          <strong>NÃO HÁ ESTORNO, REEMBOLSO, DEVOLUÇÃO NEM CHARGEBACK.</strong> Pedido de estorno, contestação no
-          banco, no PayPal ou no PIX não gera devolução do valor nem cancelamento da doação.
-        </p>
-        <p>
-          Banimento, encerramento de conta, queda do servidor ou desistência do usuário também não geram reembolso.
-        </p>
-        <p>
-          O NEXT GAME passa por manutenções regulares (diárias ou periódicas), atualizações, correções e eventuais
-          instabilidades técnicas — normais em qualquer plataforma online. Interrupções temporárias, queda de
-          servidor, bugs, manutenção programada ou não programada, ou qualquer indisponibilidade do serviço
-          <strong>não geram reembolso, estorno ou cancelamento da doação</strong>, nem caracterizam desistência do
-          serviço por parte do NEXT GAME.
-        </p>
-        <p>
-          Ao contribuir com qualquer valor neste site, o usuário declara estar ciente de que se trata de uma
-          plataforma em constante evolução, sujeita a mudanças e manutenções, e concorda que <strong>não há direito
-          de arrependimento</strong> (Art. 49 do Código de Defesa do Consumidor) para este tipo de contribuição
-          voluntária digital.
-        </p>
+      <!-- Assinatura ativa: cancelar fica no mesmo lugar onde assina. -->
+      <div id="plus-manage" class="plus-terms-box hidden">
+        <h3>Sua assinatura</h3>
+        <p id="plus-manage-info"></p>
+        <div class="privacy-data-actions">
+          <button type="button" id="btn-plus-cancel">Cancelar assinatura</button>
+          <button type="button" id="btn-plus-withdraw">Desistir e receber o dinheiro de volta (até 7 dias)</button>
+        </div>
+        <p id="plus-manage-msg" class="auth-error"></p>
+      </div>
+
+      <!-- Preço e regras, visíveis ANTES do botão de pagamento, de propósito. -->
+      <div id="plus-terms-box" class="plus-terms-box hidden">
+        <h3>Antes de assinar</h3>
+        <p id="plus-price-line" class="plus-price-line"></p>
+        <ul>
+          <li><strong>Renova automaticamente</strong> no fim de cada período, até você cancelar.</li>
+          <li><strong>Cancele aqui mesmo</strong>, quando quiser. O PLUS continua até o fim do período pago.</li>
+          <li><strong>7 dias para se arrepender</strong> e receber todo o dinheiro de volta.</li>
+          <li>Menor de 18 anos: só com autorização do responsável.</li>
+        </ul>
+        <p class="hint">Ao continuar, o PayPal é carregado. <a href="/termos" target="_blank" rel="noopener">Ver os Termos de Uso</a></p>
+        <button type="button" id="btn-load-paypal" class="plus-promo-cta">Continuar para o PayPal</button>
       </div>
 
       <div id="paypal-button-container"></div>
@@ -2555,6 +2576,7 @@ try { if (localStorage.getItem('pv2_last_theme') === 'noite-de-lancamento') docu
         <option value="duvida">Dúvida</option>
         <option value="conta_banida">Recurso de conta banida/suspensa</option>
         <option value="cobranca">Cobrança / NEXT GAME Plus</option>
+        <option value="privacidade">Privacidade e meus dados</option>
         <option value="denuncia">Denúncia</option>
         <option value="outro">Outro</option>
       </select>
@@ -2595,6 +2617,25 @@ try { if (localStorage.getItem('pv2_last_theme') === 'noite-de-lancamento') docu
      esse bloco pra ANTES da tag do app.js, no lugar certo. -->
 <!-- v0.97.8: o botão Reportar erro saiu do canto da tela (ficava por cima da coluna) e foi para a barra do topo. -->
 
+<div id="modal-delete-account" class="modal-overlay hidden">
+  <div class="modal-card">
+    <h2>Excluir minha conta</h2>
+    <p>Seu perfil, mensagens, arquivos e amizades são apagados, e a assinatura do PLUS é cancelada. <strong>Não dá para desfazer.</strong></p>
+    <p class="hint">Se quiser guardar uma cópia, baixe seus dados antes. <a href="/privacidade" target="_blank" rel="noopener">O que fica guardado por lei</a></p>
+    <form id="form-delete-account">
+      <label for="delete-account-password">Sua senha</label>
+      <input type="password" id="delete-account-password" autocomplete="current-password" required />
+      <label for="delete-account-confirm">Digite EXCLUIR</label>
+      <input type="text" id="delete-account-confirm" autocomplete="off" required />
+      <p id="delete-account-error" class="auth-error"></p>
+      <div class="modal-actions">
+        <button type="button" id="btn-close-delete-account">Voltar</button>
+        <button type="submit" id="btn-confirm-delete-account" class="danger">Excluir para sempre</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div id="modal-bug-report" class="modal-overlay hidden">
   <div class="modal-card">
     <h2><span class="ng-icon-wrap" data-icon="bug"></span> Reportar um erro</h2>
@@ -2626,19 +2667,21 @@ try { if (localStorage.getItem('pv2_last_theme') === 'noite-de-lancamento') docu
 
 <!-- NEXT Music usa o player oficial embutido do YouTube (iframe API) — o
      áudio/vídeo é transmitido direto do YouTube pro navegador de cada
-     pessoa, nunca passa nem fica salvo no nosso servidor. -->
-<script src="https://www.youtube.com/iframe_api"></script>
+     pessoa, nunca passa nem fica salvo no nosso servidor. Só carrega depois do
+     "Aceitar" no aviso de cookies ou do clique no botão do player (app.js). -->
 <script src="/socket.io/socket.io.js"></script>
-<script src="/icons.js?v=0.99.3"></script>
-<script src="/sfx.js?v=0.99.3"></script>
-<script src="/plus2.js?v=0.99.3"></script>
-<script src="/plus2-live.js?v=0.99.3"></script>
-<script src="/plus2-mascot.js?v=0.99.3"></script>
-<script src="/plus2-fx.js?v=0.99.3"></script>
-<script src="/plus2-quick.js?v=0.99.3"></script>
-<script src="/plus2-nbmusic.js?v=0.99.3"></script>
-<script src="/plus2-interact.js?v=0.99.3"></script>
-<script src="/app.js?v=0.99.3"></script>
+<script src="/icons.js?v=0.99.4"></script>
+<script src="/sfx.js?v=0.99.4"></script>
+<script src="/plus2.js?v=0.99.4"></script>
+<script src="/plus2-live.js?v=0.99.4"></script>
+<script src="/plus2-mascot.js?v=0.99.4"></script>
+<script src="/plus2-fx.js?v=0.99.4"></script>
+<script src="/plus2-quick.js?v=0.99.4"></script>
+<script src="/plus2-nbmusic.js?v=0.99.4"></script>
+<script src="/plus2-interact.js?v=0.99.4"></script>
+<script src="/app.js?v=0.99.4"></script>
+<script src="/legal-ui.js?v=0.99.4"></script>
+<script src="/a11y.js?v=0.99.4"></script>
 <script>
   // Dificulta cópia casual do conteúdo da página — bloqueia menu de botão
   // direito e alguns atalhos de DevTools. IMPORTANTE: isso NÃO esconde o
@@ -2659,6 +2702,6 @@ try { if (localStorage.getItem('pv2_last_theme') === 'noite-de-lancamento') docu
   });
 </script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
-<script src="/install-app.js?v=0.99.3"></script>
+<script src="/install-app.js?v=0.99.4"></script>
 </body>
 </html>
