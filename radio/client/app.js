@@ -9,7 +9,7 @@ let me = null;
 let canTalk = false;
 let state = { channels: [], users: [] };
 let iceServers = [{ urls: 'stun:stun.l.google.com:19302' }];
-let game = { inGame: false, alive: true, pos: [0, 0, 0], has: null, world: null, ranges: null, session: null };
+let game = { inGame: false, alive: true, pos: [0, 0, 0], has: null, world: null, ranges: null, session: null, side: null, group: null };
 let env = null; // {world, terrain:boolean} — se o servidor tem o relevo deste mapa
 
 let ctx = null, master = null, noiseSrc = null;
@@ -94,19 +94,22 @@ async function enter({ name, code }) {
   });
   if (!res || !res.ok) throw new Error((res && res.error) || 'Não foi possível entrar.');
   creds = { name, code };
+  if (window.nx) save('nxr.code', code); // no programa, da próxima vez entra sozinho
   me = res.me;
   note(me.listenOnly ? 'Você entrou como ouvinte: escuta rádio e canais, mas não fala.' : '');
   canTalk = !me.listenOnly;
   if (canTalk) canTalk = await openMic();
+  syncTalk();
   if (!me) return; // caiu enquanto esperava a permissão do microfone
   $('#login').classList.add('hidden');
   $('#app').classList.remove('hidden');
   $('#who').innerHTML = `<b>${esc(me.name)}</b> · ${canTalk ? 'com microfone' : 'só ouvindo'}`;
   document.querySelectorAll('.ptt').forEach((b) => (b.disabled = !canTalk));
   renderTree();
-  buildRadios();
-  markRadios();
+  syncRadios();
   sendRadios();
+  showNow();
+  if (myChannel !== 'lobby') socket.emit('channel:join', myChannel);
   if (game.inGame) sendGame(game);
   // quem entra liga para os que já estão (menos quem saiu enquanto o microfone era liberado)
   for (const id of res.peers) if (!peers.has(id) && !gone.has(id)) offerTo(id);
@@ -260,6 +263,8 @@ function syncTalk(again) {
   }
   applyAudience(); // rádio usa o microfone direto; voz automática, o atrasado
   document.querySelectorAll('.ptt').forEach((b) => b.classList.toggle('down', b.dataset.k === active));
+  $('#mic-now').textContent = !canTalk ? 'Só ouvindo' : active === 'voice' ? 'Falando' : active ? `Falando no rádio: ${radios[Number(active.slice(5))].name}`
+    : { auto: 'Microfone pronto: é só falar', ptt: 'Segure V para falar', mute: 'Microfone desligado' }[vmode];
   pushUi();
 }
 function ptt(kind, down) {
@@ -334,7 +339,7 @@ function pushUi() {
   const s = {
     joined: !!creds, online: !!me, canTalk, vmode, range: $('#range').value, master: Number($('#master').value), active, inGame: game.inGame,
     hearing: [...peers.values()].some((p) => p.heardRadio) ? 'radio' : [...peers.values()].some((p) => p.hear && p.hear.on) ? 'voice' : null,
-    radios: radios.map((r) => ({ ...r, nope: !!(game.inGame && game.has && !game.has[r.type]) })),
+    auto: autoRadio, radios: radios.map((r) => ({ ...r, nope: noRadio(r) })),
   };
   const j = JSON.stringify(s);
   if (j !== lastUi) { lastUi = j; window.nx.overlayState(s); }
@@ -343,60 +348,87 @@ function uiCommand(c) {
   if (c.t === 'vmode') setVmode(c.v);
   else if (c.t === 'range') setRange(c.v === 'next' ? RANGE_ORDER[(RANGE_ORDER.indexOf($('#range').value) + 1) % 3] : c.v);
   else if (c.t === 'master') { $('#master').value = c.v; $('#master').oninput({ target: $('#master') }); }
-  else if (c.t === 'radio' && radios[c.i] && ['freq', 'key', 'vol', 'on', 'type'].includes(c.f)) {
-    radios[c.i][c.f] = c.v;
-    save('nxr.radios', radios);
-    buildRadios(); markRadios(); sendRadios();
-  }
+  else if (c.t === 'auto') setAuto(c.v);
+  else if (c.t === 'radio') editRadio(c.i, c.f, c.v);
   pushUi();
 }
 
 /* ------------------------------------------------------------------ rádios */
-const radios = saved('nxr.radios', [
-  { freq: '45.500', key: '', vol: 0.8, on: true, type: 'sr' },
+// Automático (padrão): fora do jogo todos na mesma frequência; na partida, rádio 1 = esquadrão e rádio 2 = lado,
+// calculados do que o mod informa. Quem muda de esquadrão muda de frequência junto, sem configurar nada.
+// A chave é o lado: o adversário não escuta nem por coincidência de frequência.
+const COMMON = '45.500';
+const manual = saved('nxr.radios', [
+  { freq: COMMON, key: '', vol: 0.8, on: true, type: 'sr' },
   { freq: '', key: '', vol: 0.8, on: false, type: 'lr' },
 ]);
-radios.forEach((r, i) => { if (!r.type) r.type = i ? 'lr' : 'sr'; });
-setVmode(vmode); // só aqui: o símbolo do programa também lê os rádios
-const TYPE_NAME = { sr: 'Curto · 2 km', mr: 'Médio · 8 km', lr: 'Longo · 30 km' };
-function buildRadios() {
-  const box = $('#radios');
-  box.innerHTML = '';
-  radios.forEach((r, i) => {
-    const row = document.createElement('div');
-    row.className = 'radio';
-    row.dataset.i = i;
-    row.innerHTML = `
-      <div class="n">R${i + 1}</div>
-      <label>Frequência<input data-f="freq" value="${esc(r.freq)}" placeholder="45.500"></label>
-      <label>Chave<input data-f="key" value="${esc(r.key)}" placeholder="(opcional)"></label>
-      <label>Volume<input data-f="vol" type="range" min="0" max="1" step="0.05" value="${r.vol}"></label>
-      <div></div>
-      <label>Tipo<select data-f="type">${Object.keys(TYPE_NAME).map((k) => `<option value="${k}" ${r.type === k ? 'selected' : ''}>${TYPE_NAME[k]}</option>`).join('')}</select></label>
-      <div class="on"><input data-f="on" type="checkbox" ${r.on ? 'checked' : ''}> ligado</div>
-      <div class="nope-msg hint" hidden>Você não tem esse rádio no jogo.</div>`;
-    row.querySelectorAll('[data-f]').forEach((el) => {
-      el.addEventListener('input', () => {
-        const f = el.dataset.f;
-        r[f] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? Number(el.value) : el.value;
-        save('nxr.radios', radios);
-        sendRadios();
-        markRadios();
-      });
-    });
-    box.appendChild(row);
-  });
+manual.forEach((r, i) => { if (!r.type) r.type = i ? 'lr' : 'sr'; });
+let autoRadio = saved('nxr.autoradio', true);
+let radios = [];
+const synced = () => autoRadio && game.inGame && game.side !== null && game.group !== null;
+function wantedRadios() {
+  if (!autoRadio) return manual.map((r, i) => ({ ...r, name: `Rádio ${i + 1}` }));
+  const vol = manual.map((r) => r.vol);
+  if (!synced()) {
+    return [{ name: 'Rádio geral', freq: COMMON, key: '', vol: vol[0], on: true, type: 'sr' },
+      { name: 'Lado', freq: '', key: '', vol: vol[1], on: false, type: 'lr' }];
+  }
+  const has = game.has || { sr: true, mr: true, lr: true };
+  const best = ['lr', 'mr', 'sr'].find((k) => has[k]) || 'sr'; // o de maior alcance que a pessoa tem
+  const key = `lado-${game.side}`;
+  return [{ name: 'Esquadrão', freq: (100 + game.group * 0.005).toFixed(3), key, vol: vol[0], on: true, type: has.sr ? 'sr' : best },
+    { name: 'Lado', freq: '50.000', key, vol: vol[1], on: true, type: best }];
 }
+let radiosSig = '';
+function syncRadios() {
+  const next = wantedRadios();
+  const sig = JSON.stringify(next);
+  if (sig !== radiosSig) { radiosSig = sig; radios = next; sendRadios(); }
+  markRadios();
+}
+function editRadio(i, f, v) {
+  if (!manual[i] || !['freq', 'key', 'vol', 'on', 'type'].includes(f)) return;
+  manual[i][f] = v;
+  save('nxr.radios', manual);
+  syncRadios();
+}
+function setAuto(v) {
+  autoRadio = !!v; save('nxr.autoradio', autoRadio);
+  syncRadios();
+}
+const TYPE_NAME = { sr: 'Curto · 2 km', mr: 'Médio · 8 km', lr: 'Longo · 30 km' };
+$('#radios').innerHTML = manual.map((r, i) => `<div class="radio" data-i="${i}">
+    <div class="n">R${i + 1}</div>
+    <label>Frequência<input data-f="freq" placeholder="45.500"></label>
+    <label>Chave<input data-f="key" placeholder="(opcional)"></label>
+    <label>Tipo<select data-f="type">${Object.keys(TYPE_NAME).map((k) => `<option value="${k}">${TYPE_NAME[k]}</option>`).join('')}</select></label>
+    <label class="on"><input data-f="on" type="checkbox"> ligado</label></div>`).join('');
+document.querySelectorAll('#radios [data-f]').forEach((el) => el.addEventListener('input', () =>
+  editRadio(Number(el.closest('.radio').dataset.i), el.dataset.f, el.type === 'checkbox' ? el.checked : el.value)));
+document.querySelectorAll('.rrow input').forEach((el, i) => { el.oninput = () => editRadio(i, 'vol', Number(el.value)); });
+$('#auto-radio').onchange = (e) => setAuto(e.target.checked);
 const sendRadios = () => me && socket.emit('radio:set', radios);
 // no jogo, só vale o rádio que o personagem TEM: os outros ficam apagados
+const noRadio = (r) => !!(game.inGame && game.has && !game.has[r.type]);
 function markRadios() {
-  document.querySelectorAll('#radios .radio').forEach((row) => {
-    const r = radios[Number(row.dataset.i)];
-    const nope = !!(game.inGame && game.has && !game.has[r.type]);
-    row.classList.toggle('nope', nope);
-    row.querySelector('.nope-msg').hidden = !nope;
+  $('#auto-radio').checked = autoRadio;
+  $('#radios').hidden = autoRadio;
+  document.querySelectorAll('.rrow').forEach((row, i) => {
+    const r = radios[i];
+    row.hidden = !r.on;
+    row.classList.toggle('nope', noRadio(r));
+    row.querySelector('.rn').textContent = r.name;
+    row.querySelector('.rf').textContent = noRadio(r) ? 'sem esse rádio no jogo' : r.freq || 'sem frequência';
+    const vol = row.querySelector('input');
+    if (vol !== document.activeElement) vol.value = r.vol;
   });
+  document.querySelectorAll('#radios .radio').forEach((row, i) => row.querySelectorAll('[data-f]').forEach((el) => {
+    if (el === document.activeElement) return;
+    if (el.type === 'checkbox') el.checked = manual[i].on; else el.value = manual[i][el.dataset.f];
+  }));
 }
+syncRadios();
+setVmode(vmode); // só aqui: usa os rádios
 
 /* ------------------------------------------------------------------ canais */
 socket.on('state', (s) => { state = s; renderTree(); });
@@ -426,19 +458,21 @@ function renderTree() {
   root.innerHTML = html;
 }
 // no aperto (e não no clique): a lista é redesenhada enquanto os outros falam e o clique se perderia
-let myChannel = 'lobby';
+let myChannel = 'lobby'; // o que a pessoa escolheu
 $('#tree').addEventListener('pointerdown', (e) => {
   const el = e.target.closest('[data-ch]');
   if (!el || !me || e.button !== 0) return;
   if (el.dataset.ch === 'game') return; // "Em jogo" é automático
   myChannel = el.dataset.ch;
+  sessionStorage.setItem('nxr.channel', myChannel);
   socket.emit('channel:join', myChannel);
+  showNow();
 });
 
 /* -------------------------------------------------------------------- jogo */
 function sendGame(s) {
   const wasIn = game.inGame;
-  game = { inGame: !!s.inGame, alive: s.alive !== false, pos: s.pos || [0, 0, 0], has: s.has || null, world: s.world || null, ranges: s.ranges || null, session: s.session ?? null };
+  game = { inGame: !!s.inGame, alive: s.alive !== false, pos: s.pos || [0, 0, 0], has: s.has || null, world: s.world || null, ranges: s.ranges || null, session: s.session ?? null, side: s.side ?? null, group: s.group ?? null };
   if (me) socket.emit('game:state', game);
   if (wasIn !== game.inGame) syncTalk(true); // canal ↔ proximidade
   const el = $('#game-status');
@@ -448,14 +482,24 @@ function sendGame(s) {
       (game.world ? ` · mapa ${game.world}${env && env.world === game.world ? (env.terrain ? ' (relevo ✓)' : ' (sem relevo: montanha não bloqueia)') : ''}` : '') +
       (game.has ? ` · rádios: ${['sr', 'mr', 'lr'].map((k) => `${{ sr: 'curto', mr: 'médio', lr: 'longo' }[k]} ${game.has[k] ? '✓' : '✗'}`).join(' ')}` : '')
     : 'Sem dados do jogo';
-  const match = $('#match-note');
-  match.hidden = !game.inGame;
-  match.textContent = !game.alive
-    ? 'Você morreu: até renascer, só fala e ouve outros mortos desta partida.'
+  syncRadios();
+  showNow();
+  if (wasIn && !game.inGame) refreshPage();
+}
+// uma frase grande: onde estou e quem me ouve
+function showNow() {
+  $('#now').textContent = !game.inGame ? 'Fora do jogo' : game.alive ? 'Na partida' : 'Você morreu';
+  $('#now-box').className = `panel now ${!game.inGame ? '' : game.alive ? 'on' : 'dead'}`;
+  const ch = (state.channels.find((c) => c.id === myChannel) || {}).name || 'Lobby';
+  $('#match-note').textContent = !game.inGame
+    ? `Sua voz vai para o canal ${ch}. Ao entrar na partida, o rádio se ajusta sozinho.`
+    : !game.alive
+    ? 'Até renascer, você só fala e ouve outros mortos desta partida.'
     : game.session === -1
       ? 'Editor ou um jogador: você está sozinho nesta partida. Para ouvir outras pessoas, entrem no mesmo servidor.'
-      : 'Na partida você só ouve quem também está nela com o NEXT RADIO. Ao sair do jogo, volta para o seu canal.';
-  markRadios();
+      : synced()
+        ? 'Rádio sincronizado com seu esquadrão e seu lado. De perto, é só falar.'
+        : autoRadio && window.nx ? 'De perto, é só falar. Para sincronizar o rádio com o esquadrão, atualize o mod @NextRadio.' : 'De perto, é só falar.';
 }
 // app desktop (Electron) alimenta posição real do Arma 3 e teclas globais
 if (window.nx) {
@@ -486,10 +530,21 @@ if (window.nx) {
   }
   if (window.nx.onUpdate) window.nx.onUpdate((v) => {
     const b = $('#btn-update');
-    b.textContent = `Versão ${v} pronta: reiniciar agora`;
+    b.textContent = `Atualizando para a versão ${v}…`;
     b.classList.remove('hidden');
-    b.onclick = () => window.nx.installUpdate();
+    b.onclick = () => window.nx.installUpdate && window.nx.installUpdate(); // só a 0.3.0 tinha
   });
+  if (window.nx.onMod) {
+    const b = $('#btn-mod');
+    const TXT = {
+      installed: 'Mod instalado. No launcher do Arma 3, em Mods, adicione a pasta @NextRadio como mod local e deixe marcada. É só desta vez.',
+      updated: 'Mod do Arma 3 atualizado.',
+      locked: 'Mod novo pronto: atualiza sozinho quando você fechar o Arma 3.',
+      missing: 'O mod do Arma 3 não está instalado neste computador.',
+    };
+    window.nx.onMod((st) => { b.classList.toggle('hidden', st !== 'missing'); $('#mod-note').textContent = TXT[st] || ''; });
+    b.onclick = () => window.nx.installMod();
+  }
   window.nx.onPtt((kind, down) => { if (!down || !(document.hasFocus() && typing(document.activeElement))) ptt(kind, down); });
   if (window.nx.openServer) {
     $('#btn-server').classList.remove('hidden');
@@ -517,11 +572,44 @@ socket.on('disconnect', () => {
   for (const id of [...peers.keys()]) dropPeer(id);
   note('Conexão perdida. Reconectando…');
 });
+/* ------------------------------------------- entrar sozinho e tela sempre atual */
+let build = null, stale = false;
+async function checkBuild() {
+  try {
+    const c = await (await fetch('config', { cache: 'no-store' })).json();
+    if (!build) build = c.build;
+    stale = !!c.build && c.build !== build;
+    refreshPage();
+  } catch (_) { /* sem conexão: confere depois */ }
+}
+// Tela nova no servidor: recarrega sozinho, nunca no meio da partida nem de uma fala.
+function refreshPage() {
+  if (!stale || game.inGame || active || joining) return;
+  if (window.nx || !me) { location.reload(); return; }
+  const b = $('#btn-update'); // no navegador, recarregar pede clique e código de novo: a pessoa escolhe a hora
+  b.textContent = 'Versão nova: atualizar';
+  b.classList.remove('hidden');
+  b.onclick = () => location.reload();
+}
+setInterval(checkBuild, 60000);
+setInterval(refreshPage, 2000); // estava falando ou em partida: assim que parar
+
+async function autoJoin() {
+  const name = saved('nxr.name', ''), code = saved('nxr.code', '');
+  if (!window.nx || !name || !code || me || joining || qs.get('code')) return;
+  $('#in-code').value = code;
+  await join();
+  if (!me && /inválido/i.test($('#login-err').textContent)) { save('nxr.code', ''); $('#in-code').value = ''; $('#login-err').textContent = 'O código mudou. Peça o novo ao seu líder.'; }
+}
+$('#btn-leave').onclick = () => { save('nxr.code', ''); sessionStorage.removeItem('nxr.channel'); location.href = location.pathname; };
+myChannel = sessionStorage.getItem('nxr.channel') || 'lobby';
+showNow();
+
 socket.on('connect', async () => {
+  checkBuild();
+  if (!creds && !me) { autoJoin(); return; }
   if (!creds || me) return;
   try {
-    const back = myChannel;
     await enter(creds);
-    if (back !== 'lobby') socket.emit('channel:join', back);
   } catch (err) { note(`Não foi possível voltar: ${err.message}`); }
 });

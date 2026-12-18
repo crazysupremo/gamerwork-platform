@@ -32,33 +32,37 @@
     <div class="logo sm">NEXT<b>RADIO</b></div>
     <div id="who" class="who"></div>
     <div class="spacer"></div>
-    <button id="btn-update" class="link hidden" type="button" title="Se não reiniciar agora, atualiza quando você fechar o programa"></button>
-    <label class="vol">Volume <input id="master" type="range" min="0" max="1.5" step="0.05" value="1"></label>
+    <button id="btn-update" class="link hidden" type="button"></button>
+    <button id="btn-leave" class="link" type="button" title="Esquece o código e volta para a entrada">Sair</button>
   </header>
 
   <section class="cols">
-    <!-- árvore de canais, estilo TeamSpeak -->
     <aside class="tree-wrap">
       <h3>Canais</h3>
       <div id="tree" class="tree"></div>
     </aside>
 
     <section class="side">
-      <!-- rádios -->
-      <div class="panel">
-        <h3>Rádios</h3>
-        <div id="radios"></div>
-        <p class="hint">Mesma <b>frequência</b> e <b>chave</b> = se ouvem. O alcance é do rádio de <b>quem fala</b>: curto 2 km, médio 8 km, longo 30 km. Quem está do lado ouve sua voz normal.</p>
+      <div id="now-box" class="panel now">
+        <h2 id="now">Fora do jogo</h2>
+        <p id="match-note"></p>
+        <div class="meter"><i id="level"></i></div>
+        <p id="mic-now" class="mic"></p>
+        <p id="talk-note" class="hint"></p>
+        <button id="btn-mod" class="primary hidden" type="button">Instalar mod no Arma 3</button>
+        <p id="mod-note" class="hint"></p>
       </div>
 
-      <!-- falar -->
       <div class="panel">
-        <h3>Falar</h3>
-        <div id="talk-btns" class="talk">
-          <button data-k="voice" class="ptt" hidden>Voz <kbd>V</kbd></button>
-          <button data-k="radio0" class="ptt">Rádio 1 <kbd>Caps Lock</kbd></button>
-          <button data-k="radio1" class="ptt">Rádio 2 <kbd>Ctrl + Caps Lock</kbd></button>
-        </div>
+        <h3>Rádio <small>segure para falar</small></h3>
+        <button data-k="voice" class="ptt" hidden>Voz <kbd>V</kbd></button>
+        <div class="rrow"><button data-k="radio0" class="ptt"><span class="rn"></span> <kbd>Caps Lock</kbd></button><span class="rf"></span><label>Volume <input type="range" min="0" max="1" step="0.05"></label></div>
+        <div class="rrow"><button data-k="radio1" class="ptt"><span class="rn"></span> <kbd>Ctrl + Caps Lock</kbd></button><span class="rf"></span><label>Volume <input type="range" min="0" max="1" step="0.05"></label></div>
+      </div>
+
+      <details class="panel" id="settings">
+        <summary>Ajustes</summary>
+        <label class="inline">Volume geral <input id="master" type="range" min="0" max="1.5" step="0.05" value="1"></label>
         <label class="inline">Minha voz
           <select id="vmode">
             <option value="auto">Automática: é só falar</option>
@@ -67,9 +71,8 @@
           </select>
         </label>
         <div id="vad-row">
-          <div class="meter"><i id="level"></i></div>
           <label class="inline">Sensibilidade <input id="sens" type="range" min="-70" max="-15" step="1"></label>
-          <p class="hint">A barra fica verde quando você está sendo ouvido. Se abrir com barulho, diminua a sensibilidade. Use fone para não dar eco.</p>
+          <p class="hint">Se o microfone abrir com barulho, diminua. Use fone para não dar eco.</p>
         </div>
         <label class="inline">Alcance da voz no jogo
           <select id="range">
@@ -79,16 +82,10 @@
           </select>
         </label>
         <label id="overlay-row" class="inline hidden"><input id="overlay-on" type="checkbox"> Mostrar o símbolo por cima do jogo</label>
-        <p class="hint">Fora do jogo, sua voz vai para o seu canal. No jogo, só para quem está perto.</p>
-        <p id="talk-note" class="hint"></p>
-      </div>
-
-      <!-- jogo -->
-      <div class="panel">
-        <h3>Jogo</h3>
+        <label class="inline"><input id="auto-radio" type="checkbox"> Frequência automática (esquadrão e lado)</label>
+        <div id="radios"></div>
         <div id="arma-status" class="game-status hidden"></div>
         <div id="game-status" class="game-status" style="margin-top:8px">Sem dados do jogo</div>
-        <p id="match-note" class="hint" hidden></p>
         <details id="sim">
           <summary>Simulador (testar sem o Arma 3)</summary>
           <label class="inline"><input id="sim-on" type="checkbox"> Estou "no jogo"</label>
@@ -100,7 +97,7 @@
             <label><input id="sim-mr" type="checkbox" checked> médio</label>
             <label><input id="sim-lr" type="checkbox" checked> longo</label></label>
         </details>
-      </div>
+      </details>
     </section>
   </section>
 </main>

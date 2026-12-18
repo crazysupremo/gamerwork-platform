@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.99.9",
+    "date": "2026-12-18",
+    "changes": [
+      "NEXT RADIO: na partida o rádio se ajusta sozinho, rádio 1 no seu esquadrão e rádio 2 no seu lado.",
+      "NEXT RADIO: tela mais simples, e o programa entra sozinho ao abrir.",
+      "NEXT RADIO: programa, tela e mod se atualizam sozinhos, nunca no meio da partida."
+    ]
+  },
+  {
     "version": "0.99.8",
     "date": "2026-12-18",
     "changes": [

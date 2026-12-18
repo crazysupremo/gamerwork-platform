@@ -36,10 +36,16 @@ if (!hasInterface) exitWith {};
             private _sid = -1;
             if (isMultiplayer) then { _sid = 7; { _sid = (_sid * 31 + _x) mod 100003; } forEach (toArray serverName); };
 
+            // Lado e esquadrão: o programa escolhe a frequência sozinho (netId é igual em todos os PCs; o nome muda com o idioma)
+            private _grp = group player;
+            private _side = [west, east, independent, civilian] find (side _grp);
+            private _gid = 7;
+            { _gid = (_gid * 31 + _x) mod 100003; } forEach (toArray (netId _grp));
+
             diag_log text format [
-                "NXRADIO|{""ev"":""s"",""in"":1,""x"":%1,""y"":%2,""z"":%3,""alive"":%4,""sr"":%5,""mr"":%6,""lr"":%7,""w"":""%8"",""r"":[%9,%10,%11],""s"":%12}",
+                "NXRADIO|{""ev"":""s"",""in"":1,""x"":%1,""y"":%2,""z"":%3,""alive"":%4,""sr"":%5,""mr"":%6,""lr"":%7,""w"":""%8"",""r"":[%9,%10,%11],""s"":%12,""sd"":%13,""g"":%14}",
                 round (_p select 0), round (_p select 1), round (_p select 2), alive player, _sr, _mr, _lr,
-                worldName, _rg select 0, _rg select 1, _rlr, _sid
+                worldName, _rg select 0, _rg select 1, _rlr, _sid, _side, _gid
             ];
             _wasIn = true;
         } else {

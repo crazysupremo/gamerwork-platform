@@ -4,6 +4,8 @@
  *  - sozinho (server/index.js), na raiz
  *  - dentro do site NEXT GAME (server.js do site), em /radio
  */
+const crypto = require('crypto');
+const fs = require('fs');
 const path = require('path');
 const express = require('express');
 const { Server } = require('socket.io');
@@ -194,10 +196,14 @@ function onConnection(socket) {
   });
 }
 
+// muda quando algum arquivo da tela muda: as telas abertas percebem e recarregam sozinhas
+const CLIENT = path.join(__dirname, '..', 'client');
+const BUILD = fs.readdirSync(CLIENT).sort().reduce((h, f) => h.update(f).update(fs.readFileSync(path.join(CLIENT, f))), crypto.createHash('sha1')).digest('hex').slice(0, 12);
+
 /** base = '' (raiz) ou '/radio'. Usa um caminho de socket próprio: não se mistura com o socket.io do site. */
 function attach({ app, server, base = '' }) {
-  app.get(`${base}/config`, (_req, res) => res.json({ iceServers: iceServers() }));
-  app.use(base || '/', express.static(path.join(__dirname, '..', 'client')));
+  app.get(`${base}/config`, (_req, res) => res.set('Cache-Control', 'no-store').json({ iceServers: iceServers(), build: BUILD }));
+  app.use(base || '/', express.static(CLIENT));
   io = new Server(server, { path: `${base}/socket.io`, maxHttpBufferSize: 1e5, destroyUpgrade: false });
   io.on('connection', onConnection);
   return io;

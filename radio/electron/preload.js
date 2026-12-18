@@ -12,7 +12,9 @@ contextBridge.exposeInMainWorld('nx', {
   onCommand: (fn) => ipcRenderer.on('nx:command', (_e, c) => fn(c)),
   // atualização do programa
   onUpdate: (fn) => ipcRenderer.on('nx:update', (_e, v) => fn(v)),
-  installUpdate: () => ipcRenderer.send('nx:install-update'),
+  // mod do Arma 3
+  onMod: (fn) => ipcRenderer.on('nx:mod', (_e, st) => fn(st)),
+  installMod: () => ipcRenderer.send('nx:install-mod'),
   // tela de conexão
   openServer: () => ipcRenderer.send('nx:open-server'),
   retry: () => ipcRenderer.send('nx:retry'),

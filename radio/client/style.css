@@ -82,3 +82,21 @@ details{margin-top:10px} summary{cursor:pointer;color:var(--mut)}
 .meter{height:8px;border-radius:4px;background:#0c1020;border:1px solid var(--line);overflow:hidden;margin-top:10px}
 .meter i{display:block;height:100%;width:0;background:#3a4266}
 .meter i.on{background:var(--ok)}
+
+/* tela simples */
+.now h2{margin:0;font-size:26px;line-height:1.15;color:var(--mut)}
+.now.on h2{color:var(--ok)} .now.dead h2{color:var(--bad)}
+.now p{margin:6px 0 0;max-width:60ch}
+.now .meter{margin-top:14px}
+.now .mic{color:var(--mut);font-size:13px}
+h3 small{font-weight:400;letter-spacing:0;text-transform:none;margin-left:6px}
+.rrow{display:grid;grid-template-columns:minmax(190px,1fr) minmax(90px,auto) minmax(130px,200px);gap:14px;align-items:center;margin-top:10px}
+.rrow .ptt{padding:13px 12px;text-align:left;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.rrow .rf{font-variant-numeric:tabular-nums;color:var(--mut)}
+.rrow label{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut)}
+.rrow.nope{opacity:.5}
+@media(max-width:560px){.rrow{grid-template-columns:1fr auto}.rrow .ptt{grid-column:1/-1}}
+details.panel{margin:0} details.panel>summary{font-weight:700;color:var(--txt)}
+#settings .inline input[type=range]{max-width:260px}
+.radio label.on{display:flex;gap:6px;align-items:center}
+.ch:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--a);outline-offset:2px}

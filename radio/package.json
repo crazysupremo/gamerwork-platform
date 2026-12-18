@@ -1,14 +1,14 @@
 {
   "name": "next-radio",
   "productName": "NEXT RADIO",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "NEXT RADIO — voz estilo TeamSpeak com rádio por frequência e proximidade, sincronizada com o Arma 3",
   "author": "NEXT GAME <noreply@users.noreply.github.com>",
   "homepage": "https://nextgameblue.stream",
   "main": "electron/main.js",
   "scripts": {
     "start": "node server/index.js",
-    "test": "node test/world.test.js && node test/server.test.js && node test/rpt.test.js && node test/pbo.test.js && node test/sign.test.js && node test/terrain.test.js && node test/site.test.js",
+    "test": "node test/world.test.js && node test/server.test.js && node test/rpt.test.js && node test/pbo.test.js && node test/sign.test.js && node test/mod.test.js && node test/terrain.test.js && node test/site.test.js",
     "build:mod": "node tools/pack-pbo.js",
     "sign:mod": "node tools/sign-mod.js",
     "desktop": "electron electron/main.js",
@@ -41,6 +41,12 @@
       "client/**",
       "data/**",
       "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "arma/@NextRadio",
+        "to": "mod/@NextRadio"
+      }
     ],
     "asarUnpack": [
       "node_modules/uiohook-napi/**"

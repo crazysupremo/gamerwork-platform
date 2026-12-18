@@ -41,7 +41,8 @@ function parseLine(line) {
   const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
   const has = 'sr' in j || 'mr' in j || 'lr' in j ? { sr: !!j.sr, mr: !!j.mr, lr: !!j.lr } : null;
   const ranges = Array.isArray(j.r) && j.r.length === 3 ? { sr: n(j.r[0]), mr: n(j.r[1]), lr: n(j.r[2]) } : null;
-  return { state: { inGame: true, alive: j.alive !== false, pos: [n(j.x), n(j.y), n(j.z)], has, world: typeof j.w === 'string' ? j.w : null, ranges, session: Number.isInteger(j.s) ? j.s : null } };
+  return { state: { inGame: true, alive: j.alive !== false, pos: [n(j.x), n(j.y), n(j.z)], has, world: typeof j.w === 'string' ? j.w : null, ranges, session: Number.isInteger(j.s) ? j.s : null,
+    side: Number.isInteger(j.sd) && j.sd >= 0 ? j.sd : null, group: Number.isInteger(j.g) ? j.g : null } };
 }
 
 function newestRpt(dir) {

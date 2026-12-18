@@ -11,6 +11,7 @@ const { app, BrowserWindow, Menu, globalShortcut, ipcMain, net, screen, session,
 const fs = require('fs');
 const path = require('path');
 const { RptTail } = require('../bridge/rpt-tail');
+const { findArma, syncMod } = require('./mod');
 
 const DEFAULT_URL = 'http://localhost:3100';
 const OFFLINE = path.join(__dirname, 'offline.html');
@@ -55,7 +56,8 @@ function openServer() {
 /** Servidor embutido: só para endereço local, só neste computador. Porta ocupada = já existe um rodando. */
 function startLocalServer() {
   const u = new URL(SERVER);
-  if (u.protocol !== 'http:' || !['localhost', '127.0.0.1'].includes(u.hostname)) return Promise.resolve();
+  // com caminho (/radio/) é o site rodando aqui: o embutido atende só a raiz e responderia 404 no lugar dele
+  if (u.protocol !== 'http:' || u.pathname !== '/' || !['localhost', '127.0.0.1'].includes(u.hostname)) return Promise.resolve();
   return new Promise((done) => {
     const { server } = require('../server/index.js');
     server.once('error', (err) => { if (err.code !== 'EADDRINUSE') console.warn('servidor local:', err.message); done(); });
@@ -65,6 +67,7 @@ function startLocalServer() {
 
 function createWindow() {
   win = new BrowserWindow({
+    show: !justUpdated, // depois de se atualizar, volta sem pular na frente de nada
     width: 1100, height: 720, minWidth: 420, minHeight: 480, backgroundColor: '#0b0d16', title: 'NEXT RADIO',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false,
@@ -72,12 +75,13 @@ function createWindow() {
     },
   });
   win.setMenuBarVisibility(false);
+  if (justUpdated) win.showInactive();
   const wc = win.webContents;
   wc.on('did-fail-load', (_e, code, desc, _url, isMainFrame) => {
     if (isMainFrame && code !== -3) showOffline(desc); // -3 = navegação cancelada
   });
   wc.on('did-navigate', () => { clearTimeout(slowTimer); ui = null; updateOverlay(); }); // o servidor respondeu
-  wc.on('did-finish-load', () => { if (armaStatus) send('nx:status', armaStatus); if (updateReady) send('nx:update', updateReady); }); // vale também ao recarregar
+  wc.on('did-finish-load', () => { if (armaStatus) send('nx:status', armaStatus); if (modStatus) send('nx:mod', modStatus); }); // vale também ao recarregar
   wc.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   wc.on('will-navigate', (e, url) => { if (!url.startsWith('file:') && new URL(url).origin !== ORIGIN) e.preventDefault(); });
   win.on('focus', updateOverlay);
@@ -91,7 +95,7 @@ function createWindow() {
 // aberto, pega (para poder digitar a frequência) e devolve ao fechar.
 // Jogo em tela cheia EXCLUSIVA cobre qualquer janela: no Arma 3 use "Janela em tela cheia".
 const SMALL = { width: 56, height: 56 };
-const BIG = { width: 300, height: 396 };
+const BIG = { width: 300, height: 444 };
 let overlay = null, ui = null, open = false, enabled = true, spot = null;
 const spotFile = () => path.join(app.getPath('userData'), 'overlay.json');
 
@@ -160,6 +164,7 @@ let inMatch = false;
 function matchKeys(v) {
   if (v === inMatch) return;
   inMatch = v;
+  if (!v) installWhenIdle(30); // acabou a partida: dá um tempo antes de reiniciar
   if (v) { if (!globalShortcut.register('Control+P', () => setOpen(!open))) console.warn('Ctrl+P já está em uso por outro programa'); } else globalShortcut.unregister('Control+P');
 }
 
@@ -199,20 +204,54 @@ function startHotkeys() {
 }
 
 /* ------------------------------------------------ atualização automática */
-// Baixa por trás a versão publicada em "radio-latest" e instala ao fechar (nunca no meio do jogo).
-// .deb e Mac ficam de fora: lá a pessoa baixa pelo site.
-let updateReady = null;
+// Confere ao abrir e a cada 10 minutos; baixa por trás, reinicia sozinho e entra de novo.
+// Nunca durante a partida nem no meio de uma fala. .deb e Mac ficam de fora: lá a pessoa baixa pelo site.
 let updater = null;
+let updateReady = null;
+let installTimer = null;
+const updateFlag = () => path.join(app.getPath('userData'), 'atualizando.json');
+let triedVersion = null; // versão que já tentei instalar e não entrou: não fica reiniciando sem parar
+let justUpdated = false;
+function readUpdateFlag() {
+  try {
+    const { version } = JSON.parse(fs.readFileSync(updateFlag(), 'utf8'));
+    fs.unlinkSync(updateFlag());
+    if (version === app.getVersion()) justUpdated = true; else triedVersion = version;
+  } catch (_) { /* abertura normal */ }
+}
+function installWhenIdle(seconds) {
+  clearTimeout(installTimer);
+  if (!updateReady || updateReady === triedVersion || inMatch) return; // a versão que falhou ainda instala ao fechar
+  if (seconds <= 10) send('nx:update', updateReady);
+  installTimer = setTimeout(() => {
+    if (inMatch) return;
+    if (ui && ui.active) { installWhenIdle(10); return; }
+    try { fs.writeFileSync(updateFlag(), JSON.stringify({ version: updateReady })); } catch (_) { return; }
+    updater.quitAndInstall(true, true);
+  }, seconds * 1000);
+}
 function startUpdates() {
   if (!app.isPackaged || !(process.platform === 'win32' || process.env.APPIMAGE)) return;
   updater = require('electron-updater').autoUpdater;
   updater.on('error', (err) => console.warn('atualização:', err.message)); // sem internet, por exemplo: tenta de novo depois
-  updater.on('update-downloaded', (i) => { updateReady = i.version; send('nx:update', updateReady); });
+  updater.on('update-downloaded', (i) => { updateReady = i.version; installWhenIdle(10); });
   const check = () => { if (!updateReady) updater.checkForUpdates().catch(() => { /* já avisado em 'error' */ }); };
   check();
-  setInterval(check, 4 * 3600 * 1000);
+  setInterval(check, 10 * 60 * 1000);
 }
-ipcMain.on('nx:install-update', (e) => { if (fromWin(e) && updateReady) updater.quitAndInstall(true, true); });
+
+/* ------------------------------------------------ mod do Arma 3 */
+// O mod vem dentro do programa. A primeira instalação é no botão; depois ele acompanha o programa sozinho.
+const MOD_SRC = app.isPackaged ? path.join(process.resourcesPath, 'mod', '@NextRadio') : path.join(__dirname, '..', 'arma', '@NextRadio');
+let modStatus = null;
+async function checkMod(install) {
+  let st;
+  try { const dir = await findArma(); st = dir ? syncMod(MOD_SRC, dir, install) : 'no-arma'; } catch (err) { console.warn('mod:', err.message); st = 'locked'; }
+  if (st === 'ok' && ['installed', 'updated'].includes(modStatus)) return; // mantém o recado na tela
+  modStatus = st;
+  send('nx:mod', st);
+}
+ipcMain.on('nx:install-mod', (e) => { if (fromWin(e)) checkMod(true); });
 
 // Só a tela de conexão (arquivo do próprio app) pode trocar o servidor; uma página remota não.
 const fromOffline = (e) => !!e.senderFrame && e.senderFrame.url.startsWith('file:');
@@ -250,11 +289,14 @@ if (!app.requestSingleInstanceLock()) {
       cb(perm === 'media' && !(d.mediaTypes || []).includes('video') && from.startsWith(`${ORIGIN}/`));
     });
     await startLocalServer();
+    readUpdateFlag();
     startHotkeys(); // antes da janela: a página pergunta se as teclas globais funcionam
     createWindow();
     createOverlay();
     startBridge();
     startUpdates();
+    checkMod(false);
+    setInterval(() => { if (modStatus === 'locked') checkMod(false); }, 60 * 1000);
   });
   app.on('window-all-closed', () => app.quit());
 }

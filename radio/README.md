@@ -27,7 +27,9 @@ Outros jogadores ◄── áudio WebRTC ◄── Servidor decide quem ouve que
 
 **Símbolo por cima do jogo** (`electron/overlay.html`): aparece quando outra janela está na frente. Não aparece sobre tela cheia exclusiva: no Arma 3 use "Janela em tela cheia".
 
-**Atualização automática** (Windows e AppImage): o app baixa a release `radio-latest` e instala ao fechar. Só acontece quando `version` em `radio/package.json` aumenta. O `.deb` não se atualiza sozinho.
+**Frequência automática** (padrão): na partida, rádio 1 = esquadrão e rádio 2 = lado, calculados do que o mod informa (`sd`, `g`). Desliga em Ajustes.
+
+**Atualização automática:** a tela recarrega sozinha quando o site muda (`build` em `/config`). O programa (Windows e AppImage) confere a release `radio-latest` a cada 10 minutos e reinicia sozinho; o número final da versão é posto pelo GitHub. O mod vem dentro do programa e é copiado para a pasta do Arma 3 depois da primeira instalação pelo botão. Nada disso acontece durante a partida. O `.deb` não se atualiza sozinho.
 
 ## Rodar o servidor
 

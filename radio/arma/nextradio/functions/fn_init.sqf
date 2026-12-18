@@ -2,7 +2,7 @@
   NEXT RADIO — envia a posição do jogador local para o app (via log .rpt).
   Roda só em quem tem interface (jogador), nunca no servidor dedicado.
   Formato (1 linha, ~2x por segundo):
-    NXRADIO|{"ev":"s","in":1,"x":1234,"y":5678,"z":10,"alive":true,"sr":true,"mr":false,"lr":false,"w":"Altis","r":[2000,8000,35000],"s":4821}
+    NXRADIO|{"ev":"s","in":1,"x":1234,"y":5678,"z":10,"alive":true,"sr":true,"mr":false,"lr":false,"w":"Altis","r":[2000,8000,35000],"s":4821,"sd":0,"g":311}
 */
 if (!hasInterface) exitWith {};
 
@@ -38,10 +38,16 @@ if (!hasInterface) exitWith {};
             private _sid = -1;
             if (isMultiplayer) then { _sid = 7; { _sid = (_sid * 31 + _x) mod 100003; } forEach (toArray serverName); };
 
+            // Lado e esquadrão: o programa escolhe a frequência sozinho (netId é igual em todos os PCs; o nome muda com o idioma)
+            private _grp = group player;
+            private _side = [west, east, independent, civilian] find (side _grp);
+            private _gid = 7;
+            { _gid = (_gid * 31 + _x) mod 100003; } forEach (toArray (netId _grp));
+
             diag_log text format [
-                "NXRADIO|{""ev"":""s"",""in"":1,""x"":%1,""y"":%2,""z"":%3,""alive"":%4,""sr"":%5,""mr"":%6,""lr"":%7,""w"":""%8"",""r"":[%9,%10,%11],""s"":%12}",
+                "NXRADIO|{""ev"":""s"",""in"":1,""x"":%1,""y"":%2,""z"":%3,""alive"":%4,""sr"":%5,""mr"":%6,""lr"":%7,""w"":""%8"",""r"":[%9,%10,%11],""s"":%12,""sd"":%13,""g"":%14}",
                 round (_p select 0), round (_p select 1), round (_p select 2), alive player, _sr, _mr, _lr,
-                worldName, _rg select 0, _rg select 1, _rlr, _sid
+                worldName, _rg select 0, _rg select 1, _rlr, _sid, _side, _gid
             ];
             _wasIn = true;
         } else {
