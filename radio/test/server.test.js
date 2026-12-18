@@ -37,7 +37,7 @@ Module._load = function (request, ...rest) {
   return realLoad.call(this, request, ...rest);
 };
 
-process.env.INVITE_TALK = 'FALAR';
+process.env.INVITE_TALK = 'FALAR, Segundo-2,';
 process.env.INVITE_LISTEN = 'OUVIR';
 const { users } = require('../server/index.js');
 const io = FakeIO.last;
@@ -54,6 +54,12 @@ const clearSent = () => { sent.length = 0; };
 // 1) código errado é recusado; nome curto também
 assert.strictEqual(join('x1', 'Joao', 'ERRADO').res.ok, false);
 assert.strictEqual(join('x2', 'J', 'FALAR').res.ok, false);
+
+assert.strictEqual(join('x3', 'Joao', '').res.ok, false); // vírgula sobrando não libera código vazio
+assert.strictEqual(join('x4', 'Joao', 'FALAR, Segundo-2,').res.ok, false);
+const two = join('x5', 'Joao', 'segundo-2'); // segundo código também entra e fala
+assert.ok(two.res.ok && !users.get('x5').listenOnly);
+two.s.client('disconnect');
 
 // 2) entram: dois que falam e um convidado que só ouve
 const A = join('A', 'Alpha1', 'FALAR');

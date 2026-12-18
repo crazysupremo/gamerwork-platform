@@ -14,8 +14,9 @@ const { getTerrain } = require('./terrain');
 const ENV = { terrain: (w) => getTerrain(w) };
 
 // Códigos de convite. TROQUE em produção (variáveis de ambiente).
-const CODE_TALK = process.env.INVITE_TALK || 'FALAR';     // entra e fala
+const CODE_TALK = process.env.INVITE_TALK || 'FALAR';     // entra e fala; aceita vários, separados por vírgula
 const CODE_LISTEN = process.env.INVITE_LISTEN || 'OUVIR'; // só ouve (sem microfone)
+const TALK_CODES = new Set(CODE_TALK.split(',').map((c) => c.trim().toUpperCase()).filter(Boolean));
 
 const MAX_USERS = Number(process.env.RADIO_MAX_USERS) || 60; // áudio em malha: muito mais que isso não funciona bem
 
@@ -98,7 +99,7 @@ function onConnection(socket) {
     if (me || typeof ack !== 'function') return;
     const code = clean(data && data.code, 32).toUpperCase();
     const listenOnly = code === CODE_LISTEN.toUpperCase();
-    if (!listenOnly && code !== CODE_TALK.toUpperCase()) return ack({ ok: false, error: 'Código inválido.' });
+    if (!listenOnly && !TALK_CODES.has(code)) return ack({ ok: false, error: 'Código inválido.' });
     let name = clean(data && data.name, 24);
     if (name.length < 2) return ack({ ok: false, error: 'Nome muito curto (mín. 2 letras).' });
     if (users.size >= MAX_USERS) return ack({ ok: false, error: 'O rádio está cheio agora. Tente mais tarde.' });

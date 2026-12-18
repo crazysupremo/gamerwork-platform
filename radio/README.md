@@ -80,7 +80,7 @@ com as ferramentas do Arma 3 (DSSignFile) e o admin instalar a chave, ou usar
 
 - **Windows**: `NEXT-RADIO-Setup.exe` (instala com um clique). **Linux**: `NEXT-RADIO.AppImage` e `NEXT-RADIO.deb`.
 - O rádio roda **dentro do site NEXT GAME**, em `/radio/` (o `server.js` do site chama `radio/server/radio.js`). `NEXT_RADIO=off` no Render desliga.
-- Códigos: variáveis `INVITE_TALK` e `INVITE_LISTEN` no Render (padrão `FALAR` e `OUVIR`).
+- Códigos: variáveis `INVITE_TALK` e `INVITE_LISTEN` no Render (padrão `FALAR` e `OUVIR`). `INVITE_TALK` aceita vários, separados por vírgula: `CODIGO1,CODIGO2`.
 - Quem gera os instaladores: o GitHub Actions (`.github/workflows/radio-apps.yml`), sozinho, quando algo em `radio/` muda na `main`. Saem na release `radio-latest`.
 - **Download público, sem login**: `public/baixar-radio.html`. O mod fica em `public/downloads/NextRadio-mod.zip`; se mudar o mod, rode `npm run build:mod` e `npm run sign:mod` e refaça esse zip.
 - **Assinatura do mod**: a chave privada fica fora do projeto, em `~/Documents/NextRadio-chave-privada` (faça uma cópia e não compartilhe). Servidores com `verifySignatures` precisam da `@NextRadio/keys/nextradio.bikey` na pasta `keys` deles.
