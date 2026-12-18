@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.99.5",
+    "date": "2026-12-18",
+    "changes": [
+      "Nova página pública /baixar-radio.html (sem login) para o NEXT RADIO: voz e rádio para jogos táticos. Os instaladores para Windows e Linux aparecem como \"Em breve\" até ficarem prontos."
+    ]
+  },
+  {
     "version": "0.99.4",
     "date": "2026-12-07",
     "changes": [

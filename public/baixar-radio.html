@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Baixar NEXT RADIO</title>
+<meta name="description" content="Voz e rádio para jogos táticos. Baixe o instalador para Windows ou Linux, sem precisar de conta.">
+<style>
+  :root{--bg:#0b0d16;--panel:#121626;--line:#232a47;--txt:#e8ecff;--mut:#8e97bd;--a:#00e5ff;--b:#8a5cff}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:var(--bg);color:var(--txt);font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif;
+    background-image:radial-gradient(900px 500px at 15% 0%,rgba(138,92,255,.28),transparent),radial-gradient(800px 500px at 95% 100%,rgba(0,229,255,.18),transparent)}
+  .wrap{max-width:860px;margin:0 auto;padding:40px 20px 60px}
+  .logo{font-weight:900;letter-spacing:.08em;font-size:30px}.logo b{color:var(--a);margin-left:4px}
+  h1{font-size:34px;line-height:1.15;margin:26px 0 8px}
+  .lead{color:var(--mut);max-width:620px;margin:0 0 28px}
+  .hero{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+  .btn{display:inline-flex;align-items:center;gap:10px;padding:14px 22px;border-radius:12px;font-weight:800;text-decoration:none;color:#06101a;
+    background:linear-gradient(90deg,var(--b),var(--a));box-shadow:0 0 28px -6px rgba(0,229,255,.6)}
+  .btn.alt{background:#0c1020;color:var(--txt);border:1px solid var(--line);box-shadow:none}
+  .note{color:var(--mut);font-size:13px;margin:6px 0 0}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:34px 0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .card.me{border-color:var(--a);box-shadow:0 0 24px -8px var(--a)}
+  .card h3{margin:0 0 4px}.card p{margin:0 0 12px;color:var(--mut);font-size:13px}
+  .card .btn{width:100%;justify-content:center;padding:11px 14px}
+  h2{margin:34px 0 10px;font-size:18px}
+  ol,ul{color:var(--mut);padding-left:20px}li{margin:6px 0}li b{color:var(--txt)}
+  code{background:#0c1020;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--txt)}
+  .warn{background:#1a1626;border:1px solid #3a2f63;border-radius:12px;padding:12px 14px;color:#c9c2ee;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo">NEXT<b>RADIO</b></div>
+  <h1>Voz e rádio para jogos táticos</h1>
+  <p class="lead">Canais estilo TeamSpeak, rádio por frequência (curto, médio e longo alcance) e voz por proximidade, ligado ao Arma 3.
+    <b>Não precisa de conta</b> para baixar nem para ouvir.</p>
+
+  <div class="hero" id="hero"></div>
+  <p class="note" id="hero-note"></p>
+
+  <div class="grid">
+    <div class="card" id="card-win">
+      <h3>Windows</h3><p>Windows 10 ou 11 (64 bits). Instala com um clique.</p>
+      <a class="btn" id="dl-win" href="#">Baixar para Windows</a>
+    </div>
+    <div class="card" id="card-linux">
+      <h3>Linux</h3><p>AppImage roda em qualquer distro. O .deb é para Ubuntu/Debian.</p>
+      <a class="btn" id="dl-appimage" href="#">Baixar AppImage</a>
+      <p></p>
+      <a class="btn alt" id="dl-deb" href="#">Baixar .deb</a>
+    </div>
+    <div class="card">
+      <h3>No navegador</h3><p>Sem instalar nada. Serve para <b>só ouvir</b> o rádio (sem ler o jogo).</p>
+      <a class="btn alt" id="dl-web" href="#">Abrir no navegador</a>
+    </div>
+  </div>
+
+  <h2>Como usar</h2>
+  <ol>
+    <li><b>Instale</b> e abra o NEXT RADIO.</li>
+    <li>Digite seu <b>nome</b> e o <b>código</b>: <code>OUVIR</code> só escuta o rádio (sem microfone), <code>FALAR</code> entra com microfone. O código de equipe vem do seu líder.</li>
+    <li>Para o rádio acompanhar o jogo, abra o Arma 3 com o mod <code>@NextRadio</code> (<code>-mod=@NextRadio</code>). O app mostra <b>Arma 3 conectado · plugin ativo</b>.</li>
+    <li>Teclas: <b>V</b> voz · <b>C</b> canal · <b>B</b> rádio 1 · <b>N</b> rádio 2.</li>
+  </ol>
+
+  <h2>Avisos</h2>
+  <div class="warn">
+    <b>Windows:</b> o instalador ainda não é assinado digitalmente, então o SmartScreen pode avisar "o Windows protegeu o computador".
+    Clique em <b>Mais informações → Executar assim mesmo</b>.<br><br>
+    <b>Linux:</b> no AppImage, dê permissão com <code>chmod +x NEXT-RADIO.AppImage</code> e abra. As teclas de falar globais (com o jogo na frente)
+    funcionam em X11; no Wayland podem não funcionar, nesse caso use a sessão X11 ou as teclas com a janela do app em foco.
+  </div>
+</div>
+
+<script>
+/* >>> AJUSTE AQUI <<<
+   READY    = true só depois que o repositório existir e o workflow "Instaladores NEXT RADIO" tiver rodado uma vez
+              (senão os botões dão erro 404). Enquanto false, a página mostra "Em breve".
+   REPO     = repositório do GitHub onde os instaladores são publicados
+   WEB_URL  = endereço do NEXT RADIO no navegador (deixe '' se ainda não existe) */
+var READY = false;
+var REPO = 'crazysupremo/next-radio';
+var WEB_URL = '';
+
+var BASE = 'https://github.com/' + REPO + '/releases/latest/download/';
+var FILES = { win: 'NEXT-RADIO-Setup.exe', appimage: 'NEXT-RADIO.AppImage', deb: 'NEXT-RADIO.deb' };
+function $(id){ return document.getElementById(id); }
+$('dl-win').href = BASE + FILES.win;
+$('dl-appimage').href = BASE + FILES.appimage;
+$('dl-deb').href = BASE + FILES.deb;
+$('dl-web').href = WEB_URL || '#';
+
+var ua = navigator.userAgent || '', plat = (navigator.platform || '');
+var os = /Windows/i.test(ua) ? 'win' : (/Android/i.test(ua) ? 'mobile' : (/iPhone|iPad|iPod/i.test(ua) ? 'mobile' : (/Linux|X11/i.test(ua + plat) ? 'linux' : 'other')));
+var hero = $('hero'), note = $('hero-note');
+function btn(href, text, alt){ var a = document.createElement('a'); a.className = 'btn' + (alt ? ' alt' : ''); a.href = href; a.textContent = text; hero.appendChild(a); }
+
+if (!WEB_URL) { var w = $('dl-web'); w.parentNode.style.display = 'none'; }
+
+if (!READY) {
+  // instaladores ainda não publicados: nada de botão quebrado
+  document.querySelectorAll('.card .btn').forEach(function (a) { a.removeAttribute('href'); a.textContent = 'Em breve'; a.style.opacity = '.5'; a.style.pointerEvents = 'none'; });
+  btn('#', 'Em breve', true); hero.firstChild.style.opacity = '.6'; hero.firstChild.style.pointerEvents = 'none';
+  note.textContent = 'Os instaladores para Windows e Linux estão sendo preparados. Esta página vai liberar o download assim que ficarem prontos.';
+} else if (os === 'win') { btn(BASE + FILES.win, 'Baixar para Windows'); if (WEB_URL) btn(WEB_URL, 'Abrir no navegador', true); note.textContent = 'NEXT-RADIO-Setup.exe · instalação com um clique'; $('card-win').classList.add('me'); }
+else if (os === 'linux') { btn(BASE + FILES.appimage, 'Baixar para Linux (AppImage)'); btn(BASE + FILES.deb, 'Baixar .deb', true); note.textContent = 'AppImage roda em qualquer distro · .deb para Ubuntu/Debian'; $('card-linux').classList.add('me'); }
+else { if (WEB_URL) btn(WEB_URL, 'Abrir no navegador'); note.textContent = 'O app de instalar existe para Windows e Linux.' + (WEB_URL ? ' Neste aparelho use o navegador para ouvir o rádio.' : ''); }
+</script>
+</body>
+</html>
