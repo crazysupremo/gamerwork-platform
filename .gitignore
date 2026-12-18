@@ -6,3 +6,4 @@ data.sqlite-shm
 *.log
 cookies*.txt
 .env
+*.biprivatekey

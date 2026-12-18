@@ -25,6 +25,11 @@ assert.deepStrictEqual(
 assert.strictEqual(parseLine('NXRADIO|{"ev":"s","in":1,"x":1,"y":2,"z":3,"alive":false}').state.alive, false);
 assert.strictEqual(parseLine('NXRADIO|{"ev":"s","in":0}').state.inGame, false);
 assert.strictEqual(parseLine('NXRADIO|{"ev":"s","in":1,"x":1,"y":2,"z":3,"alive":true,"s":4821}').state.session, 4821);
+// formato padrão do Arma: entre aspas, com as de dentro duplicadas
+assert.deepStrictEqual(
+  parseLine('12:00:00 "NXRADIO|{""ev"":""s"",""in"":1,""x"":1,""y"":2,""z"":3,""alive"":true,""w"":""Altis"",""s"":7}"'),
+  parseLine('12:00:00 NXRADIO|{"ev":"s","in":1,"x":1,"y":2,"z":3,"alive":true,"w":"Altis","s":7}'));
+assert.strictEqual(parseLine('12:00:00 "NXRADIO|{""ev"":""ready"",""v"":1}"').ready, true);
 
 // --- acompanhando um .rpt de verdade (arquivo temporário)
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nxrpt-'));

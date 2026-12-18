@@ -77,3 +77,8 @@ details{margin-top:10px} summary{cursor:pointer;color:var(--mut)}
 
 .link{background:none;border:0;padding:0;color:var(--mut);font-size:12px;text-decoration:underline;cursor:pointer}
 .link:hover{color:var(--a)}
+
+[hidden]{display:none!important}
+.meter{height:8px;border-radius:4px;background:#0c1020;border:1px solid var(--line);overflow:hidden;margin-top:10px}
+.meter i{display:block;height:100%;width:0;background:#3a4266}
+.meter i.on{background:var(--ok)}

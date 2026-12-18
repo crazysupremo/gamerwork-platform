@@ -1,7 +1,8 @@
 name: Instaladores NEXT RADIO (Windows, Linux)
 
 # Gera os instaladores do NEXT RADIO (pasta radio/) e publica na release "radio-latest".
-# A página /baixar-radio.html baixa de lá. Roda sozinho quando algo muda em radio/ na main.
+# A página /baixar-radio.html baixa de lá, e os programas instalados se atualizam por latest*.yml
+# (só quando "version" em radio/package.json aumenta). Roda sozinho quando algo muda em radio/ na main.
 on:
   workflow_dispatch:
   push:
@@ -40,6 +41,7 @@ jobs:
             radio/dist/NEXT-RADIO-Setup.exe
             radio/dist/NEXT-RADIO.AppImage
             radio/dist/NEXT-RADIO.deb
+            radio/dist/latest*.yml
           if-no-files-found: error
 
   release:
@@ -62,3 +64,5 @@ jobs:
             out/NEXT-RADIO-Setup.exe
             out/NEXT-RADIO.AppImage
             out/NEXT-RADIO.deb
+            out/latest.yml
+            out/latest-linux.yml

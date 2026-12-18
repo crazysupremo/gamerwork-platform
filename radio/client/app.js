@@ -16,7 +16,7 @@ let ctx = null, master = null, noiseSrc = null;
 let micStream = null, micTrack = null;
 const peers = new Map(); // id -> {id, pc, tx, chain, hear, pending, remoteSet}
 let audience = new Set();
-let active = null; // 'voice' | 'chan' | 'radio0' | 'radio1'
+let active = null; // 'voice' | 'radio0' | 'radio1'
 
 /* ------------------------------------------------------------------ login */
 const saved = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (_) { return d; } };
@@ -32,7 +32,8 @@ if (qs.get('name') && qs.get('code')) $('#btn-join').focus(); // link de convite
 
 let creds = null;      // guardados depois de entrar, para voltar sozinho se a conexão cair
 let joining = false;
-const note = (t) => { $('#talk-note').textContent = t; };
+const oldApp = !!(window.nx && !window.nx.overlayState); // programa instalado antes do símbolo e da atualização automática
+const note = (t) => { $('#talk-note').textContent = t || (oldApp ? 'Seu programa está desatualizado. Baixe de novo em nextgameblue.stream/baixar-radio.html' : ''); };
 
 function startAudio() {
   if (ctx) return; // tentar de novo (código errado, por exemplo) reaproveita o mesmo áudio
@@ -77,6 +78,7 @@ async function openMic() {
       audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false },
     });
     micTrack = micStream.getAudioTracks()[0];
+    startVad();
     return true;
   } catch (_) {
     note('Microfone bloqueado ou não encontrado: você só vai ouvir.');
@@ -233,42 +235,121 @@ socket.on('audience', ({ ids }) => { audience = new Set(ids); applyAudience(); }
 function applyAudience() {
   for (const p of peers.values()) {
     if (!p.tx || !p.tx.sender) continue;
-    const want = micTrack && audience.has(p.id) ? micTrack : null;
-    if (p.sending !== !!want) { p.sending = !!want; p.tx.sender.replaceTrack(want).catch(() => {}); }
+    const want = active && micTrack && audience.has(p.id) ? (held ? micTrack : lateTrack) : null;
+    if ((p.sending || null) !== want) { p.sending = want; p.tx.sender.replaceTrack(want).catch(() => {}); }
   }
 }
 
-/* -------------------------------------------------------------------- PTT */
+/* ------------------------------------------------------------------ falar */
+// Igual ao Task Force: a voz normal abre sozinha quando a pessoa fala; a tecla é só para o rádio.
+//  held = tecla/botão apertado · vad = detectou voz · active = o que está no ar agora
+let held = null, vad = false;
+let vmode = saved('nxr.vmode', 'auto'); // 'auto' | 'ptt' (apertar V) | 'mute'
+let sens = saved('nxr.sens', -50);      // dB: acima disso conta como fala
+const RANGE_ORDER = ['whisper', 'normal', 'yell'];
+
 function modeFor(kind) {
-  if (kind === 'chan') return { mode: 'channel', range: $('#range').value };
-  if (kind === 'voice') return game.inGame ? { mode: 'proximity', range: $('#range').value } : { mode: 'channel' };
+  if (kind === 'voice') return game.inGame ? { mode: 'proximity', range: $('#range').value } : { mode: 'channel', range: $('#range').value };
   return { mode: 'radio', radio: Number(kind.slice(5)) };
 }
-function ptt(kind, down) {
-  if (!canTalk || !me) return;
-  if (down) {
-    if (active === kind) return;
-    if (active) socket.emit('ptt:stop');
-    active = kind;
-    socket.emit('ptt:start', modeFor(kind));
-  } else {
-    if (active !== kind) return;
-    active = null;
-    socket.emit('ptt:stop');
+function syncTalk(again) {
+  const want = !canTalk || !me || vmode === 'mute' ? null : held || (vmode === 'auto' && vad ? 'voice' : null);
+  if (want !== active || (again && active)) {
+    active = want;
+    if (me) { if (active) socket.emit('ptt:start', modeFor(active)); else socket.emit('ptt:stop'); }
   }
+  applyAudience(); // rádio usa o microfone direto; voz automática, o atrasado
   document.querySelectorAll('.ptt').forEach((b) => b.classList.toggle('down', b.dataset.k === active));
+  pushUi();
 }
+function ptt(kind, down) {
+  if (!/^(voice|radio[01])$/.test(kind) || (kind === 'voice' && vmode !== 'ptt')) return;
+  if (down) held = kind; else if (held === kind) held = null; else return;
+  syncTalk();
+}
+function setVmode(v) {
+  if (!['auto', 'ptt', 'mute'].includes(v)) return;
+  vmode = v; held = null; save('nxr.vmode', v);
+  $('#vmode').value = v;
+  $('#vad-row').hidden = v !== 'auto';
+  $('[data-k=voice]').hidden = v !== 'ptt';
+  syncTalk();
+}
+function setRange(v) {
+  if (!RANGE_ORDER.includes(v)) return;
+  $('#range').value = v; save('nxr.range', v);
+  syncTalk(true);
+}
+
+let lateTrack = null; // microfone atrasado 0,2 s: o começo da palavra não se perde enquanto o servidor libera
+let meter = null;
+function startVad() {
+  const src = ctx.createMediaStreamSource(micStream);
+  meter = ctx.createAnalyser(); meter.fftSize = 2048;
+  const late = ctx.createDelay(1); late.delayTime.value = 0.2;
+  const out = ctx.createMediaStreamDestination();
+  src.connect(meter); src.connect(late); late.connect(out);
+  lateTrack = out.stream.getAudioTracks()[0];
+}
+let lastLoud = 0;
+setInterval(() => {
+  if (!meter || !me) return;
+  const d = new Float32Array(meter.fftSize);
+  meter.getFloatTimeDomainData(d);
+  let sum = 0; for (const x of d) sum += x * x;
+  const db = 10 * Math.log10(sum / d.length + 1e-10);
+  $('#level').style.width = `${Math.max(0, Math.min(100, (db + 80) * 1.25))}%`;
+  if (db > sens) lastLoud = Date.now();
+  const on = Date.now() - lastLoud < 600; // não corta entre uma palavra e outra
+  $('#level').classList.toggle('on', on);
+  if (on !== vad) { vad = on; syncTalk(); }
+}, 40);
+
 document.querySelectorAll('.ptt').forEach((b) => {
   const k = b.dataset.k;
   b.addEventListener('pointerdown', (e) => { e.preventDefault(); ptt(k, true); });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => b.addEventListener(ev, () => ptt(k, false)));
 });
-const KEYS = saved('nxr.keys', { KeyV: 'voice', KeyC: 'chan', KeyB: 'radio0', KeyN: 'radio1' });
+$('#range').value = saved('nxr.range', 'normal');
+$('#range').onchange = (e) => setRange(e.target.value);
+$('#vmode').onchange = (e) => setVmode(e.target.value);
+$('#sens').value = -90 - sens; // para a direita = mais sensível
+$('#sens').oninput = (e) => { sens = -90 - Number(e.target.value); save('nxr.sens', sens); };
+
 const typing = (t) => t && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) && t.type !== 'range' && t.type !== 'checkbox';
-// com Ctrl/Cmd é atalho (copiar, colar...), não é falar; no Mac o keyup nem chega e o microfone ficaria aberto
-addEventListener('keydown', (e) => { if (!e.repeat && !e.ctrlKey && !e.metaKey && KEYS[e.code] && !typing(e.target)) ptt(KEYS[e.code], true); });
-addEventListener('keyup', (e) => { if (KEYS[e.code]) ptt(KEYS[e.code], false); });
-addEventListener('blur', () => { if (active) ptt(active, false); });
+const keyKind = (e) => (e.code === 'CapsLock' ? (e.ctrlKey ? 'radio1' : 'radio0') : e.code === 'KeyV' && !e.ctrlKey && !e.metaKey ? 'voice' : null);
+const GLOBAL_KEYS = !!(window.nx && window.nx.globalKeys); // o programa já captura as teclas, com ou sem a janela em foco
+addEventListener('keydown', (e) => { const k = keyKind(e); if (k && !e.repeat && !GLOBAL_KEYS && !typing(e.target)) ptt(k, true); });
+addEventListener('keyup', (e) => {
+  if (GLOBAL_KEYS) return;
+  if (e.code === 'CapsLock') { ptt('radio0', false); ptt('radio1', false); } else if (e.code === 'KeyV') ptt('voice', false);
+});
+addEventListener('blur', () => { if (held && !GLOBAL_KEYS) { held = null; syncTalk(); } });
+
+/* ------------------------------------------- símbolo por cima do jogo (programa) */
+// O símbolo é outra janela: recebe uma cópia do estado e devolve comandos.
+let lastUi = '';
+function pushUi() {
+  if (!window.nx || !window.nx.overlayState) return;
+  const s = {
+    joined: !!creds, online: !!me, canTalk, vmode, range: $('#range').value, master: Number($('#master').value), active, inGame: game.inGame,
+    hearing: [...peers.values()].some((p) => p.heardRadio) ? 'radio' : [...peers.values()].some((p) => p.hear && p.hear.on) ? 'voice' : null,
+    radios: radios.map((r) => ({ ...r, nope: !!(game.inGame && game.has && !game.has[r.type]) })),
+  };
+  const j = JSON.stringify(s);
+  if (j !== lastUi) { lastUi = j; window.nx.overlayState(s); }
+}
+function uiCommand(c) {
+  if (c.t === 'vmode') setVmode(c.v);
+  else if (c.t === 'range') setRange(c.v === 'next' ? RANGE_ORDER[(RANGE_ORDER.indexOf($('#range').value) + 1) % 3] : c.v);
+  else if (c.t === 'master') { $('#master').value = c.v; $('#master').oninput({ target: $('#master') }); }
+  else if (c.t === 'radio' && radios[c.i] && ['freq', 'key', 'vol', 'on', 'type'].includes(c.f)) {
+    radios[c.i][c.f] = c.v;
+    save('nxr.radios', radios);
+    buildRadios(); markRadios(); sendRadios();
+  }
+  pushUi();
+}
 
 /* ------------------------------------------------------------------ rádios */
 const radios = saved('nxr.radios', [
@@ -276,6 +357,7 @@ const radios = saved('nxr.radios', [
   { freq: '', key: '', vol: 0.8, on: false, type: 'lr' },
 ]);
 radios.forEach((r, i) => { if (!r.type) r.type = i ? 'lr' : 'sr'; });
+setVmode(vmode); // só aqui: o símbolo do programa também lê os rádios
 const TYPE_NAME = { sr: 'Curto · 2 km', mr: 'Médio · 8 km', lr: 'Longo · 30 km' };
 function buildRadios() {
   const box = $('#radios');
@@ -355,8 +437,10 @@ $('#tree').addEventListener('pointerdown', (e) => {
 
 /* -------------------------------------------------------------------- jogo */
 function sendGame(s) {
+  const wasIn = game.inGame;
   game = { inGame: !!s.inGame, alive: s.alive !== false, pos: s.pos || [0, 0, 0], has: s.has || null, world: s.world || null, ranges: s.ranges || null, session: s.session ?? null };
   if (me) socket.emit('game:state', game);
+  if (wasIn !== game.inGame) syncTalk(true); // canal ↔ proximidade
   const el = $('#game-status');
   el.classList.toggle('on', game.inGame);
   el.textContent = game.inGame
@@ -389,6 +473,23 @@ if (window.nx) {
     el.textContent = MSG[s] || s;
   });
   // tecla global também dispara quando se digita na própria janela (ex.: "BRAVO" na chave): aí não é para falar
+  if (window.nx.overlayState) {
+    window.nx.onCommand(uiCommand);
+    setInterval(pushUi, 150);
+    $('#overlay-row').classList.remove('hidden');
+    $('#overlay-on').checked = saved('nxr.overlay', true);
+    $('#overlay-on').onchange = (e) => { save('nxr.overlay', e.target.checked); window.nx.overlayEnabled(e.target.checked); };
+    window.nx.overlayEnabled($('#overlay-on').checked);
+  } else { // programa antigo: ainda usa as teclas B e N
+    document.querySelector('[data-k=radio0] kbd').textContent = 'B';
+    document.querySelector('[data-k=radio1] kbd').textContent = 'N';
+  }
+  if (window.nx.onUpdate) window.nx.onUpdate((v) => {
+    const b = $('#btn-update');
+    b.textContent = `Versão ${v} pronta: reiniciar agora`;
+    b.classList.remove('hidden');
+    b.onclick = () => window.nx.installUpdate();
+  });
   window.nx.onPtt((kind, down) => { if (!down || !(document.hasFocus() && typing(document.activeElement))) ptt(kind, down); });
   if (window.nx.openServer) {
     $('#btn-server').classList.remove('hidden');
@@ -410,8 +511,9 @@ socket.on('env', (e) => { env = e; sendGame(game); });
 socket.on('disconnect', () => {
   if (!me) return;
   me = null;
-  if (active) { active = null; document.querySelectorAll('.ptt').forEach((b) => b.classList.remove('down')); }
   audience = new Set();
+  held = null;
+  syncTalk();
   for (const id of [...peers.keys()]) dropPeer(id);
   note('Conexão perdida. Reconectando…');
 });

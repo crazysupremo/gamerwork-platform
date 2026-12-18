@@ -20,11 +20,21 @@ function defaultDirs() {
   return dirs;
 }
 
+/**
+ * Lê o JSON que vem depois da marca. O diag_log do Arma grava um texto comum entre aspas e com as de dentro
+ * duplicadas ("NXRADIO|{""ev"":...}"); com "diag_log text" sai limpo. Aceita os dois (missões antigas).
+ */
+function logJson(rest) {
+  let t = rest.trim();
+  if (t.startsWith('{""')) t = t.replace(/"$/, '').replace(/""/g, '"');
+  return JSON.parse(t);
+}
+
 function parseLine(line) {
   const i = line.indexOf(MARK);
   if (i < 0) return null;
   let j;
-  try { j = JSON.parse(line.slice(i + MARK.length).trim()); } catch (_) { return null; }
+  try { j = logJson(line.slice(i + MARK.length)); } catch (_) { return null; }
   if (j.ev === 'ready') return { ready: true };
   if (j.ev !== 's') return null;
   if (!j.in) return { state: { inGame: false, alive: true, pos: [0, 0, 0] } };
@@ -110,4 +120,4 @@ class RptTail extends EventEmitter {
   }
 }
 
-module.exports = { RptTail, parseLine, defaultDirs };
+module.exports = { logJson, RptTail, parseLine, defaultDirs };

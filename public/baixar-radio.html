@@ -52,6 +52,10 @@
       <a class="btn alt" id="dl-deb" href="#">Baixar .deb</a>
     </div>
     <div class="card">
+      <h3>Mod do Arma 3</h3><p>Liga o programa ao jogo. Baixe junto com o programa.</p>
+      <a class="btn" href="/downloads/NextRadio-mod.zip" download>Baixar mod</a>
+    </div>
+    <div class="card">
       <h3>No navegador</h3><p>Sem instalar nada. Dá para ouvir e falar, mas sem ler a posição do jogo.</p>
       <a class="btn alt" id="dl-web" href="#">Abrir no navegador</a>
     </div>
@@ -60,16 +64,22 @@
   <h2>Como usar</h2>
   <ol>
     <li><b>Instale</b> e abra o NEXT RADIO.</li>
-    <li>Digite seu <b>nome</b> e o <b>código</b>: <code>OUVIR</code> só escuta o rádio (sem microfone), <code>FALAR</code> entra com microfone. O código de equipe vem do seu líder.</li>
-    <li>Para o rádio acompanhar o jogo, <a href="/downloads/NextRadio-mod.zip" style="color:var(--a)">baixe o mod <b>@NextRadio</b></a>, descompacte na pasta do Arma 3 e abra o jogo com <code>-mod=@NextRadio</code>. O app mostra <b>Arma 3 conectado · plugin ativo</b>.</li>
+    <li>Digite seu <b>nome</b> e o <b>código</b>: <code>OUVIR</code> só escuta o rádio (sem microfone), o <b>código da equipe</b> entra com microfone. Peça ao seu líder.</li>
+    <li>Para o rádio acompanhar o jogo, <a href="/downloads/NextRadio-mod.zip" style="color:var(--a)">baixe o mod <b>@NextRadio</b></a>, descompacte na pasta do Arma 3 e, no launcher do jogo, em <b>Mods</b>, adicione a pasta <code>@NextRadio</code> como mod local e deixe marcada. O app mostra <b>Arma 3 conectado · plugin ativo</b>.</li>
     <li><b>Ao entrar na partida</b>, você vai sozinho para o canal <b>Em jogo</b> e só ouve quem também está nela com o NEXT RADIO. Ao sair, volta para o seu canal.</li>
-    <li>Teclas: <b>V</b> voz · <b>C</b> canal · <b>B</b> rádio 1 · <b>N</b> rádio 2.</li>
+    <li><b>Para falar, é só falar</b>: a voz abre sozinha. Para o rádio, segure <b>Caps Lock</b> (rádio 1) ou <b>Ctrl + Caps Lock</b> (rádio 2).</li>
+    <li>Com outra janela na frente aparece um <b>símbolo</b>: clique nele ou aperte <b>Ctrl + P</b> na partida para mexer no rádio. No Arma 3, em Opções → Vídeo, use o modo <b>Janela em tela cheia</b>.</li>
+    <li>No Windows e no AppImage, as próximas versões chegam sozinhas.</li>
   </ol>
 
   <h2>Avisos</h2>
   <div class="warn">
-    <b>Windows:</b> o instalador ainda não é assinado digitalmente, então o SmartScreen pode avisar "o Windows protegeu o computador".
-    Clique em <b>Mais informações → Executar assim mesmo</b>.<br><br>
+    <b>Windows:</b> o instalador ainda não é assinado digitalmente, então podem aparecer dois avisos.<br>
+    1. No navegador, dizendo que o arquivo não é baixado com frequência: nos três pontinhos (⋯) do download, escolha <b>Manter</b>.<br>
+    2. Ao abrir, "O Windows protegeu o computador": clique em <b>Mais informações → Executar assim mesmo</b>.<br>
+    Baixe só por esta página.<br><br>
+    <b>Dono de servidor do Arma 3:</b> o mod é assinado. Se o servidor verifica assinaturas, copie <code>@NextRadio/keys/nextradio.bikey</code>
+    para a pasta <code>keys</code> do servidor.<br><br>
     <b>Linux:</b> no AppImage, dê permissão com <code>chmod +x NEXT-RADIO.AppImage</code> e abra. As teclas de falar globais (com o jogo na frente)
     funcionam em X11; no Wayland podem não funcionar, nesse caso use a sessão X11 ou as teclas com a janela do app em foco.
   </div>

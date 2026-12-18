@@ -7,7 +7,7 @@
 if (!hasInterface) exitWith {};
 
 [] spawn {
-    diag_log "NXRADIO|{""ev"":""ready"",""v"":1}";
+    diag_log text "NXRADIO|{""ev"":""ready"",""v"":1}";
     private _wasIn = false;
 
     while { true } do {
@@ -38,7 +38,7 @@ if (!hasInterface) exitWith {};
             private _sid = -1;
             if (isMultiplayer) then { _sid = 7; { _sid = (_sid * 31 + _x) mod 100003; } forEach (toArray serverName); };
 
-            diag_log format [
+            diag_log text format [
                 "NXRADIO|{""ev"":""s"",""in"":1,""x"":%1,""y"":%2,""z"":%3,""alive"":%4,""sr"":%5,""mr"":%6,""lr"":%7,""w"":""%8"",""r"":[%9,%10,%11],""s"":%12}",
                 round (_p select 0), round (_p select 1), round (_p select 2), alive player, _sr, _mr, _lr,
                 worldName, _rg select 0, _rg select 1, _rlr, _sid
@@ -46,7 +46,7 @@ if (!hasInterface) exitWith {};
             _wasIn = true;
         } else {
             if (_wasIn) then {
-                diag_log "NXRADIO|{""ev"":""s"",""in"":0}";
+                diag_log text "NXRADIO|{""ev"":""s"",""in"":0}";
                 _wasIn = false;
             };
         };

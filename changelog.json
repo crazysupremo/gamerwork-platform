@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.99.8",
+    "date": "2026-12-18",
+    "changes": [
+      "NEXT RADIO: voz automática, é só falar. O rádio usa Caps Lock e Ctrl + Caps Lock, como no Task Force.",
+      "NEXT RADIO: símbolo por cima do jogo que abre os controles, e atualização automática do programa. Baixe de novo uma última vez.",
+      "NEXT RADIO: o mod do Arma 3 agora é assinado, para servidores que verificam assinaturas.",
+      "NEXT RADIO: botão próprio para baixar o mod e explicação melhor do código de entrada e dos avisos do Windows."
+    ]
+  },
+  {
     "version": "0.99.7",
     "date": "2026-12-18",
     "changes": [

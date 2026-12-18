@@ -1,21 +1,23 @@
 {
   "name": "next-radio",
   "productName": "NEXT RADIO",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "NEXT RADIO — voz estilo TeamSpeak com rádio por frequência e proximidade, sincronizada com o Arma 3",
   "author": "NEXT GAME <noreply@users.noreply.github.com>",
   "homepage": "https://nextgameblue.stream",
   "main": "electron/main.js",
   "scripts": {
     "start": "node server/index.js",
-    "test": "node test/world.test.js && node test/server.test.js && node test/rpt.test.js && node test/pbo.test.js && node test/terrain.test.js && node test/site.test.js",
+    "test": "node test/world.test.js && node test/server.test.js && node test/rpt.test.js && node test/pbo.test.js && node test/sign.test.js && node test/terrain.test.js && node test/site.test.js",
     "build:mod": "node tools/pack-pbo.js",
+    "sign:mod": "node tools/sign-mod.js",
     "desktop": "electron electron/main.js",
     "dist:win": "electron-builder --win --x64 --publish never",
     "dist:linux": "electron-builder --linux --publish never",
     "dist:mac": "electron-builder --mac --config mac/electron-builder.js --publish never"
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "express": "^4.19.2",
     "socket.io": "^4.7.5",
     "uiohook-napi": "^1.5.4"
@@ -43,6 +45,10 @@
     "asarUnpack": [
       "node_modules/uiohook-napi/**"
     ],
+    "publish": {
+      "provider": "generic",
+      "url": "https://github.com/crazysupremo/gamerwork-platform/releases/download/radio-latest/"
+    },
     "win": {
       "target": [
         {

@@ -10,7 +10,7 @@ _cell = (_cell max 25) min 400;
 
 private _size = worldSize;
 private _n = floor (_size / _cell) + 1;
-diag_log format ["NXTERRAIN|{""ev"":""h"",""world"":""%1"",""size"":%2,""cell"":%3,""n"":%4}", worldName, _size, _cell, _n];
+diag_log text format ["NXTERRAIN|{""ev"":""h"",""world"":""%1"",""size"":%2,""cell"":%3,""n"":%4}", worldName, _size, _cell, _n];
 
 for "_j" from 0 to (_n - 1) do {
     private _row = [];
@@ -19,10 +19,10 @@ for "_j" from 0 to (_n - 1) do {
     };
     // diag_log corta linhas com mais de 1044 caracteres: escreve a linha do mapa em pedaços de 100 alturas
     for "_c" from 0 to (_n - 1) step 100 do {
-        diag_log format ["NXTERRAIN|{""ev"":""r"",""j"":%1,""i"":%2,""h"":%3}", _j, _c, _row select [_c, 100]];
+        diag_log text format ["NXTERRAIN|{""ev"":""r"",""j"":%1,""i"":%2,""h"":%3}", _j, _c, _row select [_c, 100]];
     };
     if ((_j mod 10) == 0) then { hintSilent format ["NEXT RADIO: copiando relevo %1 / %2", _j, _n]; sleep 0.01; };
 };
 
-diag_log "NXTERRAIN|{""ev"":""end""}";
+diag_log text "NXTERRAIN|{""ev"":""end""}";
 hintSilent "NEXT RADIO: relevo copiado. Agora rode tools/rpt-to-terrain.js";

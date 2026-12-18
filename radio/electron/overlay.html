@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>NEXT RADIO</title>
+<style>
+:root{color-scheme:dark;--line:#2b3358;--txt:#e8ecff;--mut:#9aa3c7;--a:#00e5ff;--ok:#27e08b;--bad:#ff5c7a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:transparent;color:var(--txt);font:13px/1.35 system-ui,Segoe UI,Roboto,sans-serif;user-select:none}
+[hidden]{display:none!important}
+/* símbolo */
+#sym{position:absolute;inset:4px;border:2px solid var(--line);border-radius:50%;background:rgba(11,13,22,.72);color:var(--mut);cursor:pointer;padding:0;opacity:.75}
+#sym:hover{opacity:1}
+#sym svg{width:26px;height:26px;display:block;margin:auto}
+#sym.voice{border-color:var(--ok);color:var(--ok);opacity:1}
+#sym.radio{border-color:var(--a);color:var(--a);opacity:1;box-shadow:inset 0 0 12px rgba(0,229,255,.6)}
+#sym.hear{color:#fff;opacity:1}
+#sym.off{border-color:var(--bad);color:var(--bad)}
+#rng{position:absolute;right:-1px;bottom:-1px;min-width:17px;height:17px;border-radius:9px;background:#0b0d16;border:1px solid var(--line);font:700 10px/15px system-ui;color:var(--txt)}
+/* controles */
+#panel{position:absolute;inset:0;background:rgba(14,17,30,.97);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:9px;align-content:start}
+header{display:flex;align-items:center;gap:6px;font-weight:800;letter-spacing:.06em}
+header b{color:var(--a)} header span{flex:1}
+button{font:inherit;color:inherit;cursor:pointer}
+.x{background:none;border:1px solid var(--line);border-radius:8px;padding:3px 9px}
+.r{border:1px solid var(--line);border-radius:10px;padding:8px;display:grid;gap:7px}
+.r.nope{opacity:.5}
+.row{display:flex;align-items:center;gap:8px;color:var(--mut)}
+.row b{color:var(--txt)} .row>input[type=range]{flex:1;min-width:0}
+input,select{font:inherit;color:var(--txt);background:#0b0f1e;border:1px solid var(--line);border-radius:7px;padding:5px 7px;min-width:0}
+input[type=range]{padding:0;accent-color:var(--a)} input[type=checkbox]{accent-color:var(--a)}
+input.f{flex:1;width:60px}
+:focus-visible{outline:2px solid var(--a);outline-offset:1px}
+.row select{flex:1}
+</style>
+</head>
+<body>
+<button id="sym" aria-label="Abrir os controles do NEXT RADIO">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="7" y="9" width="10" height="12" rx="2"/><path d="M9 9V3M10 13h4M10 17h4M14 5.5a3 3 0 0 1 3 0M13.500 2.500a7 7 0 0 1 6 0"/></svg>
+  <span id="rng"></span>
+</button>
+<div id="panel" hidden>
+  <header>NEXT<b>RADIO</b><span></span><button class="x" id="main">Janela</button><button class="x" id="close" aria-label="Fechar">✕</button></header>
+  <div id="radios"></div>
+  <label class="row">Minha voz <select id="vmode"><option value="auto">Automática</option><option value="ptt">Apertar V</option><option value="mute">Desligada</option></select></label>
+  <label class="row">Alcance <select id="range"><option value="whisper">Sussurro (5 m)</option><option value="normal">Normal (25 m)</option><option value="yell">Gritar (60 m)</option></select></label>
+  <label class="row">Volume geral <input id="master" type="range" min="0" max="1.5" step="0.05"></label>
+</div>
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+const cmd = (c) => window.ov.command(c);
+// rádios: montados uma vez; depois só os valores mudam (não atrapalha quem está digitando)
+$('#radios').style.cssText = 'display:grid;gap:8px';
+const rows = [0, 1].map((i) => {
+  const d = document.createElement('div');
+  d.className = 'r';
+  d.innerHTML = `<div class="row"><b>Rádio ${i + 1}</b><input class="f" data-f="freq" placeholder="45.500" aria-label="Frequência"><label class="row"><input type="checkbox" data-f="on">ligado</label></div>
+    <div class="row"><input class="f" data-f="key" placeholder="chave (opcional)" aria-label="Chave"><select data-f="type" aria-label="Tipo"><option value="sr">Curto</option><option value="mr">Médio</option><option value="lr">Longo</option></select></div>
+    <label class="row">Volume <input type="range" data-f="vol" min="0" max="1" step="0.05"></label>`;
+  d.querySelectorAll('[data-f]').forEach((el) => el.addEventListener(el.className === 'f' ? 'change' : 'input', () =>
+    cmd({ t: 'radio', i, f: el.dataset.f, v: el.type === 'checkbox' ? el.checked : el.type === 'range' ? Number(el.value) : el.value })));
+  $('#radios').append(d);
+  return d;
+});
+for (const id of ['vmode', 'range']) $(`#${id}`).onchange = (e) => cmd({ t: id, v: e.target.value });
+$('#master').oninput = (e) => cmd({ t: 'master', v: Number(e.target.value) });
+const close = () => { if (document.activeElement) document.activeElement.blur(); window.ov.open(false); }; // o blur grava o que foi digitado
+$('#close').onclick = close;
+$('#main').onclick = () => window.ov.main();
+addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); if (e.key === 'Enter' && e.target.className === 'f') e.target.blur(); });
+
+const set = (el, v) => { if (el === document.activeElement && el.type !== 'checkbox') return; if (el.type === 'checkbox') el.checked = v; else if (el.value !== String(v)) el.value = v; };
+window.ov.onState((s, open) => {
+  $('#panel').hidden = !open;
+  $('#sym').hidden = open;
+  const off = !s.online || s.vmode === 'mute' || !s.canTalk;
+  $('#sym').className = /^radio/.test(s.active || '') ? 'radio' : s.active ? 'voice' : s.hearing ? 'hear' : off ? 'off' : '';
+  $('#rng').textContent = { whisper: 'S', normal: 'N', yell: 'G' }[s.range] || '';
+  $('#sym').title = !s.online ? 'Reconectando…' : 'Clique para abrir. Arraste para mudar de lugar.';
+  s.radios.slice(0, 2).forEach((r, i) => { rows[i].classList.toggle('nope', r.nope); rows[i].querySelectorAll('[data-f]').forEach((el) => set(el, r[el.dataset.f])); });
+  for (const id of ['vmode', 'range', 'master']) set($(`#${id}`), s[id]);
+});
+
+// clique abre; arrastar muda de lugar
+let drag = null;
+$('#sym').addEventListener('pointerdown', (e) => { if (e.button === 0) { drag = { x: e.screenX, y: e.screenY, moved: false }; $('#sym').setPointerCapture(e.pointerId); } });
+$('#sym').addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  const dx = e.screenX - drag.x, dy = e.screenY - drag.y;
+  if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+  Object.assign(drag, { x: e.screenX, y: e.screenY, moved: true });
+  window.ov.move(dx, dy, false);
+});
+$('#sym').addEventListener('pointerup', () => { const d = drag; drag = null; if (!d) return; if (d.moved) window.ov.move(0, 0, true); else window.ov.open(true); });
+$('#sym').addEventListener('pointercancel', () => { drag = null; });
+</script>
+</body>
+</html>

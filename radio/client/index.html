@@ -17,12 +17,12 @@
       <input id="in-name" maxlength="24" autocomplete="off" placeholder="Ex.: Alpha-1">
     </label>
     <label>Código de convite
-      <input id="in-code" maxlength="32" autocomplete="off" placeholder="FALAR ou OUVIR">
+      <input id="in-code" maxlength="32" autocomplete="off" placeholder="código da equipe ou OUVIR">
     </label>
     <button id="btn-join" class="primary">Entrar</button>
     <p id="login-err" class="err"></p>
     <button id="btn-server" class="link hidden" type="button">Trocar servidor</button>
-    <p class="hint"><b>OUVIR</b>: entra sem conta e sem microfone, só escuta o rádio.<br><b>FALAR</b>: entra com microfone.</p>
+    <p class="hint"><b>OUVIR</b>: entra sem conta e sem microfone, só escuta o rádio.<br><b>Código da equipe</b>: entra com microfone. Peça ao seu líder.</p>
   </div>
 </section>
 
@@ -32,6 +32,7 @@
     <div class="logo sm">NEXT<b>RADIO</b></div>
     <div id="who" class="who"></div>
     <div class="spacer"></div>
+    <button id="btn-update" class="link hidden" type="button" title="Se não reiniciar agora, atualiza quando você fechar o programa"></button>
     <label class="vol">Volume <input id="master" type="range" min="0" max="1.5" step="0.05" value="1"></label>
   </header>
 
@@ -54,10 +55,21 @@
       <div class="panel">
         <h3>Falar</h3>
         <div id="talk-btns" class="talk">
-          <button data-k="voice" class="ptt" title="No jogo: proximidade. Fora do jogo: seu canal.">Voz <kbd>V</kbd></button>
-          <button data-k="chan" class="ptt" title="Fora do jogo: todo o seu canal. No jogo: só quem está perto.">Canal <kbd>C</kbd></button>
-          <button data-k="radio0" class="ptt">Rádio 1 <kbd>B</kbd></button>
-          <button data-k="radio1" class="ptt">Rádio 2 <kbd>N</kbd></button>
+          <button data-k="voice" class="ptt" hidden>Voz <kbd>V</kbd></button>
+          <button data-k="radio0" class="ptt">Rádio 1 <kbd>Caps Lock</kbd></button>
+          <button data-k="radio1" class="ptt">Rádio 2 <kbd>Ctrl + Caps Lock</kbd></button>
+        </div>
+        <label class="inline">Minha voz
+          <select id="vmode">
+            <option value="auto">Automática: é só falar</option>
+            <option value="ptt">Apertar V para falar</option>
+            <option value="mute">Microfone desligado</option>
+          </select>
+        </label>
+        <div id="vad-row">
+          <div class="meter"><i id="level"></i></div>
+          <label class="inline">Sensibilidade <input id="sens" type="range" min="-70" max="-15" step="1"></label>
+          <p class="hint">A barra fica verde quando você está sendo ouvido. Se abrir com barulho, diminua a sensibilidade. Use fone para não dar eco.</p>
         </div>
         <label class="inline">Alcance da voz no jogo
           <select id="range">
@@ -66,6 +78,8 @@
             <option value="yell">Gritar (60 m)</option>
           </select>
         </label>
+        <label id="overlay-row" class="inline hidden"><input id="overlay-on" type="checkbox"> Mostrar o símbolo por cima do jogo</label>
+        <p class="hint">Fora do jogo, sua voz vai para o seu canal. No jogo, só para quem está perto.</p>
         <p id="talk-note" class="hint"></p>
       </div>
 

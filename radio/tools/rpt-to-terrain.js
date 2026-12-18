@@ -5,6 +5,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const { logJson } = require('../bridge/rpt-tail');
 const { Terrain } = require('../server/terrain');
 
 function convert(text) {
@@ -13,7 +14,7 @@ function convert(text) {
     const i = line.indexOf('NXTERRAIN|');
     if (i < 0) continue;
     let j;
-    try { j = JSON.parse(line.slice(i + 10)); } catch (_) { continue; }
+    try { j = logJson(line.slice(i + 10)); } catch (_) { continue; }
     if (j.ev === 'h') { head = j; heights = new Int16Array(j.n * j.n); seen = new Uint8Array(j.n * j.n); ended = false; }
     else if (j.ev === 'r' && head && Array.isArray(j.h) && j.j >= 0 && j.j < head.n) {
       const from = j.i || 0; // a linha do mapa vem em pedaços (o Arma corta linhas longas do log)

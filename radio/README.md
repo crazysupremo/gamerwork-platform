@@ -17,13 +17,17 @@ Outros jogadores ◄── áudio WebRTC ◄── Servidor decide quem ouve que
   curto 2 km · médio 8 km · longo 30 km. Perto basta curto ou médio; **longe só o longo alcança**. Com chiado crescendo com a distância, efeito de rádio e "clique".
 - **Só usa o rádio que TEM**: no jogo, o mod informa quais rádios o personagem tem (curto = item de rádio; médio e longo = mochila de rádio ou dentro de qualquer veículo; a missão pode mudar com `player setVariable ["NXR_radios",[curto,medio,longo]]`). Sem o rádio, a pessoa **só ouve quem está do lado** (voz normal) e não escuta nada de longe.
 - **Do lado ouve normal**: quem está perto ouve sua voz direta (sem efeito) mesmo enquanto você fala no rádio. Quem está longe e tem rádio ouve só pelo rádio.
-- **Proximidade**: no jogo, a tecla **V** fala para quem está perto (sussurro 5 m, normal 25 m, grito 60 m).
+- **Proximidade**: no jogo, sua voz vai para quem está perto (sussurro 5 m, normal 25 m, grito 60 m).
 - **Ouvinte (login fácil)**: código `OUVIR` entra só com o nome, sem conta e sem microfone, e escuta o rádio. Código `FALAR` entra com microfone.
 - **Igual ao "modo sério" do Task Force Radio**: ao entrar na missão a pessoa vai sozinha para o canal **Em jogo** e só ouve quem está na **mesma partida** (mesmo servidor do Arma) com o NEXT RADIO. Ao sair, volta para o canal de antes. Quem está fora do jogo, inclusive ouvinte, não escuta a partida.
-- Na partida a tecla **C** também é voz por distância. No Editor/um jogador a pessoa fica sozinha.
+- No Editor/um jogador a pessoa fica sozinha.
 - Mortos só falam entre si até renascer, e não usam rádio.
 
-Teclas: **V** voz · **C** canal · **B** rádio 1 · **N** rádio 2. No app desktop as teclas são globais (funcionam com o jogo na frente).
+**Falar:** a voz abre sozinha quando a pessoa fala (ou tecla V, ou desligada: "Minha voz"). **Caps Lock** rádio 1 · **Ctrl+Caps Lock** rádio 2 · **Ctrl+P** abre os controles na partida · **Ctrl+Tab** troca sussurro/normal/grito. No app desktop as teclas são globais.
+
+**Símbolo por cima do jogo** (`electron/overlay.html`): aparece quando outra janela está na frente. Não aparece sobre tela cheia exclusiva: no Arma 3 use "Janela em tela cheia".
+
+**Atualização automática** (Windows e AppImage): o app baixa a release `radio-latest` e instala ao fechar. Só acontece quando `version` em `radio/package.json` aumenta. O `.deb` não se atualiza sozinho.
 
 ## Rodar o servidor
 
@@ -76,7 +80,8 @@ com as ferramentas do Arma 3 (DSSignFile) e o admin instalar a chave, ou usar
 - O rádio roda **dentro do site NEXT GAME**, em `/radio/` (o `server.js` do site chama `radio/server/radio.js`). `NEXT_RADIO=off` no Render desliga.
 - Códigos: variáveis `INVITE_TALK` e `INVITE_LISTEN` no Render (padrão `FALAR` e `OUVIR`).
 - Quem gera os instaladores: o GitHub Actions (`.github/workflows/radio-apps.yml`), sozinho, quando algo em `radio/` muda na `main`. Saem na release `radio-latest`.
-- **Download público, sem login**: `public/baixar-radio.html`. O mod fica em `public/downloads/NextRadio-mod.zip`; se mudar o mod, rode `npm run build:mod` e refaça esse zip.
+- **Download público, sem login**: `public/baixar-radio.html`. O mod fica em `public/downloads/NextRadio-mod.zip`; se mudar o mod, rode `npm run build:mod` e `npm run sign:mod` e refaça esse zip.
+- **Assinatura do mod**: a chave privada fica fora do projeto, em `~/Documents/NextRadio-chave-privada` (faça uma cópia e não compartilhe). Servidores com `verifySignatures` precisam da `@NextRadio/keys/nextradio.bikey` na pasta `keys` deles.
 - O usuário troca de servidor pela própria tela do app.
 
 ## Testes
