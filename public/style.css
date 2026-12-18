@@ -5028,3 +5028,7 @@ html.nb-boot .nb-boot-count { display: block; position: relative; z-index: 2; fo
   }
   #message-input { min-width: 0 !important; width: auto !important; flex: 1 1 auto !important; }
 }
+
+/* NEXT RADIO — link de download no login e no menu */
+.next-radio-link { text-decoration: none; }
+a.sidebar-nav-item.next-radio-link { box-sizing: border-box; }

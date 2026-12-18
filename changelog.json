@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.99.6",
+    "date": "2026-12-18",
+    "changes": [
+      "NEXT RADIO chegou: voz e rádio para o Arma 3. O download para Windows e Linux está na tela de entrada, em Downloads e no menu Explorar.",
+      "Dá para usar o NEXT RADIO também pelo navegador, sem instalar nada."
+    ]
+  },
+  {
     "version": "0.99.5",
     "date": "2026-12-18",
     "changes": [

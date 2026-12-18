@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXT RADIO</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ENTRAR -->
+<section id="login" class="login">
+  <div class="card">
+    <div class="logo">NEXT<b>RADIO</b></div>
+    <p class="sub">Voz e rádio para jogos táticos</p>
+    <label>Seu nome
+      <input id="in-name" maxlength="24" autocomplete="off" placeholder="Ex.: Alpha-1">
+    </label>
+    <label>Código de convite
+      <input id="in-code" maxlength="32" autocomplete="off" placeholder="FALAR ou OUVIR">
+    </label>
+    <button id="btn-join" class="primary">Entrar</button>
+    <p id="login-err" class="err"></p>
+    <button id="btn-server" class="link hidden" type="button">Trocar servidor</button>
+    <p class="hint"><b>OUVIR</b>: entra sem conta e sem microfone, só escuta o rádio.<br><b>FALAR</b>: entra com microfone.</p>
+  </div>
+</section>
+
+<!-- APP -->
+<main id="app" class="app hidden">
+  <header class="top">
+    <div class="logo sm">NEXT<b>RADIO</b></div>
+    <div id="who" class="who"></div>
+    <div class="spacer"></div>
+    <label class="vol">Volume <input id="master" type="range" min="0" max="1.5" step="0.05" value="1"></label>
+  </header>
+
+  <section class="cols">
+    <!-- árvore de canais, estilo TeamSpeak -->
+    <aside class="tree-wrap">
+      <h3>Canais</h3>
+      <div id="tree" class="tree"></div>
+    </aside>
+
+    <section class="side">
+      <!-- rádios -->
+      <div class="panel">
+        <h3>Rádios</h3>
+        <div id="radios"></div>
+        <p class="hint">Mesma <b>frequência</b> e <b>chave</b> = se ouvem. O alcance é do rádio de <b>quem fala</b>: curto 2 km, médio 8 km, longo 30 km. Quem está do lado ouve sua voz normal.</p>
+      </div>
+
+      <!-- falar -->
+      <div class="panel">
+        <h3>Falar</h3>
+        <div id="talk-btns" class="talk">
+          <button data-k="voice" class="ptt" title="No jogo: proximidade. Fora do jogo: seu canal.">Voz <kbd>V</kbd></button>
+          <button data-k="chan" class="ptt" title="Sempre fala para todo o seu canal">Canal <kbd>C</kbd></button>
+          <button data-k="radio0" class="ptt">Rádio 1 <kbd>B</kbd></button>
+          <button data-k="radio1" class="ptt">Rádio 2 <kbd>N</kbd></button>
+        </div>
+        <label class="inline">Alcance da voz no jogo
+          <select id="range">
+            <option value="whisper">Sussurro (5 m)</option>
+            <option value="normal" selected>Normal (25 m)</option>
+            <option value="yell">Gritar (60 m)</option>
+          </select>
+        </label>
+        <p id="talk-note" class="hint"></p>
+      </div>
+
+      <!-- jogo -->
+      <div class="panel">
+        <h3>Jogo</h3>
+        <div id="arma-status" class="game-status hidden"></div>
+        <div id="game-status" class="game-status" style="margin-top:8px">Sem dados do jogo</div>
+        <details id="sim">
+          <summary>Simulador (testar sem o Arma 3)</summary>
+          <label class="inline"><input id="sim-on" type="checkbox"> Estou "no jogo"</label>
+          <label class="inline">X <input id="sim-x" type="range" min="0" max="10000" value="0"><span id="sim-xv">0</span> m</label>
+          <label class="inline">Y <input id="sim-y" type="range" min="0" max="10000" value="0"><span id="sim-yv">0</span> m</label>
+          <label class="inline"><input id="sim-dead" type="checkbox"> Morto</label>
+          <label class="inline">Rádios que tenho:
+            <label><input id="sim-sr" type="checkbox" checked> curto</label>
+            <label><input id="sim-mr" type="checkbox" checked> médio</label>
+            <label><input id="sim-lr" type="checkbox" checked> longo</label></label>
+        </details>
+      </div>
+    </section>
+  </section>
+</main>
+
+<script src="socket.io/socket.io.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

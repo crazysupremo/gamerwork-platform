@@ -1,0 +1,79 @@
+{
+  "name": "next-radio",
+  "productName": "NEXT RADIO",
+  "version": "0.1.0",
+  "description": "NEXT RADIO — voz estilo TeamSpeak com rádio por frequência e proximidade, sincronizada com o Arma 3",
+  "author": "NEXT GAME <noreply@users.noreply.github.com>",
+  "homepage": "https://nextgameblue.stream",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node test/world.test.js && node test/server.test.js && node test/rpt.test.js && node test/pbo.test.js && node test/terrain.test.js && node test/site.test.js",
+    "build:mod": "node tools/pack-pbo.js",
+    "desktop": "electron electron/main.js",
+    "dist:win": "electron-builder --win --x64 --publish never",
+    "dist:linux": "electron-builder --linux --publish never",
+    "dist:mac": "electron-builder --mac --config mac/electron-builder.js --publish never"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5",
+    "uiohook-napi": "^1.5.4"
+  },
+  "devDependencies": {
+    "electron": "^44.13.0",
+    "electron-builder": "^24.13.3",
+    "socket.io-client": "^4.7.5"
+  },
+  "build": {
+    "appId": "stream.nextgameblue.radio",
+    "productName": "NEXT RADIO",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**",
+      "bridge/**",
+      "server/**",
+      "client/**",
+      "data/**",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "node_modules/uiohook-napi/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "NEXT-RADIO-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "createDesktopShortcut": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "icon": "build/icon.png",
+      "category": "AudioVideo",
+      "synopsis": "Voz e rádio para jogos táticos",
+      "artifactName": "NEXT-RADIO.${ext}"
+    }
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

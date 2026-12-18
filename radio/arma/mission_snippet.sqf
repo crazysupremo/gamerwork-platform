@@ -1,0 +1,46 @@
+/*
+  ALTERNATIVA ao mod @NextRadio: cole este arquivo na MISSÃO (initPlayerLocal.sqf) ou
+  chame com  execVM "mission_snippet.sqf";  no init.sqf.
+  Serve para servidores com verifySignatures ligado, que expulsam mods sem assinatura.
+  Faz exatamente o mesmo que o mod: escreve a posição do jogador local no log (.rpt).
+*/
+if (!hasInterface) exitWith {};
+
+[] spawn {
+    diag_log "NXRADIO|{""ev"":""ready"",""v"":1}";
+    private _wasIn = false;
+    while { true } do {
+        private _inMission = !isNull player && { time > 0 };
+        if (_inMission) then {
+            private _veh = vehicle player;
+            private _p = getPosASL _veh;
+
+            // Quais rádios o jogador TEM e com que alcance (regras padrão; a missão pode sobrescrever):
+            //   curto  = rádio pessoal no inventário (item "ItemRadio")
+            //   médio  = mochila de rádio OU dentro de qualquer veículo
+            //   longo  = mochila de rádio OU dentro de qualquer veículo (a antena do veículo alcança mais)
+            // Alcances (m): missionNamespace setVariable ["NXR_ranges", [curto, medio, longoMochila, longoVeiculo]];
+            // Sobrescrever o que tem:  player setVariable ["NXR_radios", [curto, medio, longo]];  (true/false)
+            // O servidor limita os valores (curto 3 km, médio 12 km, longo 50 km) e aplica o relevo do mapa.
+            private _inVeh = (_veh != player);
+            private _pack = ((toLower (backpack player)) find "radio") >= 0;
+            private _rg = missionNamespace getVariable ["NXR_ranges", [2000, 8000, 20000, 35000]];
+            private _sr = "ItemRadio" in (assignedItems player);
+            private _mr = _inVeh || _pack;
+            private _lr = _inVeh || _pack;
+            private _rlr = if (_inVeh) then { _rg select 3 } else { _rg select 2 };
+            private _ov = player getVariable ["NXR_radios", []];
+            if (_ov isEqualType [] && { count _ov == 3 }) then { _sr = _ov select 0; _mr = _ov select 1; _lr = _ov select 2; };
+
+            diag_log format [
+                "NXRADIO|{""ev"":""s"",""in"":1,""x"":%1,""y"":%2,""z"":%3,""alive"":%4,""sr"":%5,""mr"":%6,""lr"":%7,""w"":""%8"",""r"":[%9,%10,%11]}",
+                round (_p select 0), round (_p select 1), round (_p select 2), alive player, _sr, _mr, _lr,
+                worldName, _rg select 0, _rg select 1, _rlr
+            ];
+            _wasIn = true;
+        } else {
+            if (_wasIn) then { diag_log "NXRADIO|{""ev"":""s"",""in"":0}"; _wasIn = false; };
+        };
+        sleep 0.5;
+    };
+};

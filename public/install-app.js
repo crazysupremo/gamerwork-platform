@@ -34,12 +34,12 @@
   }
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; });
   window.addEventListener('appinstalled', function () {
-    document.querySelectorAll('.install-app-btn').forEach(function (b) { b.remove(); });
+    document.querySelectorAll('button.install-app-btn').forEach(function (b) { b.remove(); });
   });
 
   function mount() {
     var hero = document.querySelector('.auth-hero-ctas');
-    if (hero && !hero.querySelector('.install-app-btn')) hero.appendChild(make('install-app-hero'));
+    if (hero && !hero.querySelector('button.install-app-btn')) hero.appendChild(make('install-app-hero'));
     var card = document.getElementById('auth-card');
     var title = document.getElementById('auth-card-title');
     if (card && title && !card.querySelector('.install-app-btn')) card.insertBefore(make('install-app-card'), title);

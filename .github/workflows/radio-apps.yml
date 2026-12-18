@@ -1,0 +1,64 @@
+name: Instaladores NEXT RADIO (Windows, Linux)
+
+# Gera os instaladores do NEXT RADIO (pasta radio/) e publica na release "radio-latest".
+# A página /baixar-radio.html baixa de lá. Roda sozinho quando algo muda em radio/ na main.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['radio/**', '.github/workflows/radio-apps.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, script: 'dist:win' }
+          - { os: ubuntu-latest, script: 'dist:linux' }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: radio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - name: Gerar instalador
+        run: npm run ${{ matrix.script }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - uses: actions/upload-artifact@v4
+        with:
+          name: radio-${{ matrix.os }}
+          path: |
+            radio/dist/NEXT-RADIO-Setup.exe
+            radio/dist/NEXT-RADIO.AppImage
+            radio/dist/NEXT-RADIO.deb
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Publicar downloads
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: radio-latest
+          name: NEXT RADIO - Instaladores (Windows, Linux)
+          body: Baixe em https://nextgameblue.stream/baixar-radio.html
+          make_latest: false
+          fail_on_unmatched_files: true
+          files: |
+            out/NEXT-RADIO-Setup.exe
+            out/NEXT-RADIO.AppImage
+            out/NEXT-RADIO.deb

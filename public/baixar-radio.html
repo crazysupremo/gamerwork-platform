@@ -52,7 +52,7 @@
       <a class="btn alt" id="dl-deb" href="#">Baixar .deb</a>
     </div>
     <div class="card">
-      <h3>No navegador</h3><p>Sem instalar nada. Serve para <b>só ouvir</b> o rádio (sem ler o jogo).</p>
+      <h3>No navegador</h3><p>Sem instalar nada. Dá para ouvir e falar, mas sem ler a posição do jogo.</p>
       <a class="btn alt" id="dl-web" href="#">Abrir no navegador</a>
     </div>
   </div>
@@ -61,7 +61,7 @@
   <ol>
     <li><b>Instale</b> e abra o NEXT RADIO.</li>
     <li>Digite seu <b>nome</b> e o <b>código</b>: <code>OUVIR</code> só escuta o rádio (sem microfone), <code>FALAR</code> entra com microfone. O código de equipe vem do seu líder.</li>
-    <li>Para o rádio acompanhar o jogo, abra o Arma 3 com o mod <code>@NextRadio</code> (<code>-mod=@NextRadio</code>). O app mostra <b>Arma 3 conectado · plugin ativo</b>.</li>
+    <li>Para o rádio acompanhar o jogo, <a href="/downloads/NextRadio-mod.zip" style="color:var(--a)">baixe o mod <b>@NextRadio</b></a>, descompacte na pasta do Arma 3 e abra o jogo com <code>-mod=@NextRadio</code>. O app mostra <b>Arma 3 conectado · plugin ativo</b>.</li>
     <li>Teclas: <b>V</b> voz · <b>C</b> canal · <b>B</b> rádio 1 · <b>N</b> rádio 2.</li>
   </ol>
 
@@ -75,38 +75,35 @@
 </div>
 
 <script>
-/* >>> AJUSTE AQUI <<<
-   READY    = true só depois que o repositório existir e o workflow "Instaladores NEXT RADIO" tiver rodado uma vez
-              (senão os botões dão erro 404). Enquanto false, a página mostra "Em breve".
-   REPO     = repositório do GitHub onde os instaladores são publicados
-   WEB_URL  = endereço do NEXT RADIO no navegador (deixe '' se ainda não existe) */
-var READY = false;
-var REPO = 'crazysupremo/next-radio';
-var WEB_URL = '';
-
-var BASE = 'https://github.com/' + REPO + '/releases/latest/download/';
+/* Os instaladores são gerados pelo GitHub (.github/workflows/radio-apps.yml) e ficam na release radio-latest. */
+var REPO = 'crazysupremo/gamerwork-platform';
+var WEB_URL = '/radio/';
+var BASE = 'https://github.com/' + REPO + '/releases/download/radio-latest/';
 var FILES = { win: 'NEXT-RADIO-Setup.exe', appimage: 'NEXT-RADIO.AppImage', deb: 'NEXT-RADIO.deb' };
 function $(id){ return document.getElementById(id); }
 $('dl-win').href = BASE + FILES.win;
 $('dl-appimage').href = BASE + FILES.appimage;
 $('dl-deb').href = BASE + FILES.deb;
-$('dl-web').href = WEB_URL || '#';
+$('dl-web').href = WEB_URL;
 
 var ua = navigator.userAgent || '', plat = (navigator.platform || '');
 var os = /Windows/i.test(ua) ? 'win' : (/Android/i.test(ua) ? 'mobile' : (/iPhone|iPad|iPod/i.test(ua) ? 'mobile' : (/Linux|X11/i.test(ua + plat) ? 'linux' : 'other')));
 var hero = $('hero'), note = $('hero-note');
 function btn(href, text, alt){ var a = document.createElement('a'); a.className = 'btn' + (alt ? ' alt' : ''); a.href = href; a.textContent = text; hero.appendChild(a); }
 
-if (!WEB_URL) { var w = $('dl-web'); w.parentNode.style.display = 'none'; }
-
-if (!READY) {
+function show(ready) {
+if (!ready) {
   // instaladores ainda não publicados: nada de botão quebrado
-  document.querySelectorAll('.card .btn').forEach(function (a) { a.removeAttribute('href'); a.textContent = 'Em breve'; a.style.opacity = '.5'; a.style.pointerEvents = 'none'; });
+  document.querySelectorAll('#card-win .btn, #card-linux .btn').forEach(function (a) { a.removeAttribute('href'); a.textContent = 'Em breve'; a.style.opacity = '.5'; a.style.pointerEvents = 'none'; });
   btn('#', 'Em breve', true); hero.firstChild.style.opacity = '.6'; hero.firstChild.style.pointerEvents = 'none';
   note.textContent = 'Os instaladores para Windows e Linux estão sendo preparados. Esta página vai liberar o download assim que ficarem prontos.';
 } else if (os === 'win') { btn(BASE + FILES.win, 'Baixar para Windows'); if (WEB_URL) btn(WEB_URL, 'Abrir no navegador', true); note.textContent = 'NEXT-RADIO-Setup.exe · instalação com um clique'; $('card-win').classList.add('me'); }
 else if (os === 'linux') { btn(BASE + FILES.appimage, 'Baixar para Linux (AppImage)'); btn(BASE + FILES.deb, 'Baixar .deb', true); note.textContent = 'AppImage roda em qualquer distro · .deb para Ubuntu/Debian'; $('card-linux').classList.add('me'); }
 else { if (WEB_URL) btn(WEB_URL, 'Abrir no navegador'); note.textContent = 'O app de instalar existe para Windows e Linux.' + (WEB_URL ? ' Neste aparelho use o navegador para ouvir o rádio.' : ''); }
+}
+// Antes da primeira geração os arquivos ainda não existem: aí mostra "Em breve" em vez de botão quebrado.
+fetch('https://api.github.com/repos/' + REPO + '/releases/tags/radio-latest')
+  .then(function (r) { show(r.status !== 404); }, function () { show(true); });
 </script>
 </body>
 </html>

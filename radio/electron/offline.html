@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>NEXT RADIO</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#0b0d16;color:#e8ecff;font:14px/1.5 system-ui,Segoe UI,Roboto,sans-serif}
+  .card{width:min(420px,100%);background:#121626;border:1px solid #232a47;border-radius:16px;padding:26px}
+  .logo{font-weight:900;letter-spacing:.08em;font-size:28px}.logo b{color:#00e5ff;margin-left:4px}
+  h1{font-size:17px;margin:14px 0 4px} p{color:#8e97bd;margin:0 0 14px}
+  label{display:block;color:#8e97bd;font-size:12px}
+  input{width:100%;margin-top:6px;padding:9px 10px;border-radius:8px;border:1px solid #232a47;background:#0c1020;color:inherit;font:inherit}
+  input:focus{outline:2px solid #00e5ff}
+  button{margin-top:16px;width:100%;border:0;border-radius:10px;padding:11px;font:inherit;font-weight:700;cursor:pointer;background:linear-gradient(90deg,#8a5cff,#00e5ff);color:#06101a}
+  #err{color:#ff5c7a;min-height:1.5em;margin:10px 0 0}
+</style>
+</head>
+<body>
+<form class="card" id="f">
+  <div class="logo">NEXT<b>RADIO</b></div>
+  <h1 id="title"></h1>
+  <p id="msg"></p>
+  <label>Endereço do servidor
+    <input id="url" spellcheck="false" autocomplete="off" placeholder="https://radio.seusite.com">
+  </label>
+  <button>Conectar</button>
+  <p id="err" role="alert"></p>
+</form>
+<script>
+const q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
+const failed = !!q.get('reason');
+$('url').value = q.get('url') || '';
+$('title').textContent = failed ? 'Servidor fora do ar' : 'Trocar servidor';
+$('msg').textContent = failed
+  ? 'Não consegui conectar. Tento de novo sozinho a cada 5 segundos, ou confira o endereço com o líder da equipe.'
+  : 'Digite o endereço que o líder da sua equipe passou.';
+let edited = false;
+$('url').addEventListener('input', () => { edited = true; });
+if (failed) setInterval(() => { if (!edited) window.nx.retry(); }, 5000);
+$('f').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('err').textContent = (await window.nx.setServer($('url').value)) || '';
+});
+</script>
+</body>
+</html>

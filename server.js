@@ -126,6 +126,12 @@ app.use((req, res, next) => {
 // confortável sem abrir espaço pra abuso.
 app.use(express.json({ limit: '1.6mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
+// NEXT RADIO (voz e rádio para o Arma 3) em /radio/ — código em radio/, com socket.io em caminho próprio
+// (/radio/socket.io). Se ele falhar ao carregar, o site continua no ar. NEXT_RADIO=off desliga.
+if (process.env.NEXT_RADIO !== 'off') {
+  try { require('./radio/server/radio').attach({ app, server: httpServer, base: '/radio' }); }
+  catch (err) { console.error('NEXT RADIO não iniciou:', err); }
+}
 app.use(
   cookieSession({
     name: 'session',
