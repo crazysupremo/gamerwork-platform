@@ -12,7 +12,7 @@ Arma 3 ──(mod @NextRadio escreve a posição no log .rpt)──► App deskt
 Outros jogadores ◄── áudio WebRTC ◄── Servidor decide quem ouve quem
 ```
 
-- **Canais** (árvore: Lobby, Arma 3 > Alpha/Bravo/Comando, Descanso): todos no canal se ouvem.
+- **Canais** (árvore: Lobby, Arma 3 > Alpha/Bravo/Comando, DDTank > Equipe 1 a 3, Outros jogos > Sala 1 a 3, Descanso): todos no canal se ouvem.
 - **Rádio, como no TFAR**: 2 rádios por pessoa. Mesma **frequência** + mesma **chave** = se ouvem. O alcance é do rádio de **quem fala**:
   curto 2 km · médio 8 km · longo 30 km. Perto basta curto ou médio; **longe só o longo alcança**. Com chiado crescendo com a distância, efeito de rádio e "clique".
 - **Só usa o rádio que TEM**: no jogo, o mod informa quais rádios o personagem tem (curto = item de rádio; médio e longo = mochila de rádio ou dentro de qualquer veículo; a missão pode mudar com `player setVariable ["NXR_radios",[curto,medio,longo]]`). Sem o rádio, a pessoa **só ouve quem está do lado** (voz normal) e não escuta nada de longe.

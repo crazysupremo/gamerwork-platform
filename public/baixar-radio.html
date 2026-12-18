@@ -4,90 +4,244 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Baixar NEXT RADIO</title>
-<meta name="description" content="Voz e rádio para jogos táticos. Baixe o instalador para Windows ou Linux, sem precisar de conta.">
+<meta name="description" content="Voz automática e rádio para Arma 3, DDTank e outros jogos. Programa para Windows e Linux, sem precisar de conta.">
+<link rel="stylesheet" href="/fonts/fonts.css?v=0.99.10">
+<script>if (window.self !== window.top) document.documentElement.classList.add('aba');</script>
 <style>
-  :root{--bg:#0b0d16;--panel:#121626;--line:#232a47;--txt:#e8ecff;--mut:#8e97bd;--a:#00e5ff;--b:#8a5cff}
+  :root{color-scheme:dark;--bg:#0b0d16;--panel:#121626;--deep:#080a12;--line:#262d4b;--txt:#e8ecff;--mut:#a2abd0;--a:#00e5ff;--b:#8a5cff;--ok:#27e08b;
+    --display:'Space Grotesk',system-ui,sans-serif;--body:'Inter',system-ui,'Segoe UI',Roboto,sans-serif}
   *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;background:var(--bg);color:var(--txt);font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif;
-    background-image:radial-gradient(900px 500px at 15% 0%,rgba(138,92,255,.28),transparent),radial-gradient(800px 500px at 95% 100%,rgba(0,229,255,.18),transparent)}
-  .wrap{max-width:860px;margin:0 auto;padding:40px 20px 60px}
-  .logo{font-weight:900;letter-spacing:.08em;font-size:30px}.logo b{color:var(--a);margin-left:4px}
-  h1{font-size:34px;line-height:1.15;margin:26px 0 8px}
-  .lead{color:var(--mut);max-width:620px;margin:0 0 28px}
-  .hero{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
-  .btn{display:inline-flex;align-items:center;gap:10px;padding:14px 22px;border-radius:12px;font-weight:800;text-decoration:none;color:#06101a;
-    background:linear-gradient(90deg,var(--b),var(--a));box-shadow:0 0 28px -6px rgba(0,229,255,.6)}
-  .btn.alt{background:#0c1020;color:var(--txt);border:1px solid var(--line);box-shadow:none}
-  .note{color:var(--mut);font-size:13px;margin:6px 0 0}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:34px 0}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
-  .card.me{border-color:var(--a);box-shadow:0 0 24px -8px var(--a)}
-  .card h3{margin:0 0 4px}.card p{margin:0 0 12px;color:var(--mut);font-size:13px}
-  .card .btn{width:100%;justify-content:center;padding:11px 14px}
-  h2{margin:34px 0 10px;font-size:18px}
-  ol,ul{color:var(--mut);padding-left:20px}li{margin:6px 0}li b{color:var(--txt)}
-  code{background:#0c1020;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--txt)}
-  .warn{background:#1a1626;border:1px solid #3a2f63;border-radius:12px;padding:12px 14px;color:#c9c2ee;font-size:13px}
+  [hidden]{display:none!important}
+  html{scroll-behavior:smooth}
+  body{margin:0;min-height:100vh;background:var(--bg);color:var(--txt);font:400 15px/1.6 var(--body)}
+  .wrap{max-width:860px;margin:0 auto;padding:36px 28px 64px}
+  .aba .wrap{padding-top:8px}
+  .logo{font:700 22px/1 var(--display);letter-spacing:.06em;margin-bottom:34px}.logo b{color:var(--a);margin-left:4px}
+  .aba .logo{display:none}
+  h1,h2,h3{font-family:var(--display);line-height:1.15;margin:0;text-wrap:balance}
+  h1{font-size:clamp(30px,5.4vw,44px);letter-spacing:-.02em}
+  h2{font-size:24px;letter-spacing:-.01em}
+  h3{font-size:16px}
+  p{margin:0}
+  a{color:var(--a)}
+  section{margin-top:56px}
+  h2+p{color:var(--mut);margin-top:6px;max-width:60ch}
+  :focus-visible{outline:2px solid var(--a);outline-offset:3px}
+
+  .hero{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:36px;align-items:center}
+  .lead{color:var(--mut);margin:14px 0 24px;max-width:46ch;font-size:16px}
+  .acts{display:flex;gap:10px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 20px;border-radius:10px;border:1px solid transparent;background:var(--a);color:#04131a;font-weight:700;text-decoration:none;text-align:center}
+  .btn:hover{background:#6ff0ff}
+  .btn.alt{background:none;border-color:#3a4470;color:var(--txt)}
+  .btn.alt:hover{border-color:var(--a);background:rgba(0,229,255,.07)}
+  .btn.off{opacity:.5;pointer-events:none}
+  .note{color:var(--mut);font-size:13px;margin-top:12px}
+
+  /* o rádio: o visor acompanha o jogo escolhido */
+  .set{position:relative;margin-top:34px;background:linear-gradient(160deg,#1c2238,#111527);border:1px solid #323b62;border-radius:22px 22px 16px 16px;padding:18px;box-shadow:0 24px 50px -24px #000}
+  .set::before{content:"";position:absolute;left:30px;top:-40px;width:12px;height:41px;border-radius:6px 6px 0 0;background:#232a47}
+  .set::after{content:"";position:absolute;right:32px;top:-12px;width:34px;height:13px;border-radius:5px 5px 0 0;background:#232a47}
+  .lcd{background:#06222a;border:1px solid #0d4652;border-radius:10px;padding:12px 14px;color:#8df3ff;min-height:128px}
+  .lcd small{display:flex;justify-content:space-between;font-size:12px;color:#5fb9c6}
+  .lcd strong{display:block;font:700 34px/1.1 var(--display);font-variant-numeric:tabular-nums;margin:8px 0 4px}
+  .lcd span{font-size:13px}
+  .rx{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13px;color:var(--mut)}
+  .rx i{width:9px;height:9px;border-radius:50%;background:var(--ok);flex:none}
+  .grill{height:34px;margin-top:14px;background:radial-gradient(circle,#05070d 38%,transparent 42%) 0 0/11px 11px}
+
+  /* escolha do jogo */
+  .tabs{display:flex;gap:6px;margin-top:20px;padding:5px;background:var(--deep);border:1px solid var(--line);border-radius:12px}
+  .tabs button{flex:1;min-height:44px;border:0;border-radius:8px;background:none;color:var(--mut);font:600 15px var(--body);cursor:pointer;padding:8px}
+  .tabs button:hover{color:var(--txt)}
+  .tabs button[aria-selected=true]{background:#232b4a;color:#fff}
+  .game{margin-top:22px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:32px}
+  .game>div>p{color:var(--mut)}
+  ol.steps{list-style:none;counter-reset:s;margin:14px 0 0;padding:0}
+  ol.steps li{counter-increment:s;position:relative;padding:0 0 16px 42px}
+  ol.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:8px;background:#1c2340;color:var(--a);font:700 14px/28px var(--display);text-align:center}
+  ol.steps p,.who dd{color:var(--mut);font-size:14px}
+  .who{margin:14px 0 0}.who dt{font-weight:600}.who dd{margin:2px 0 14px}
+
+  table{width:100%;border-collapse:collapse;margin-top:16px}
+  th,td{text-align:left;padding:12px 12px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-weight:400;white-space:nowrap;width:1%;padding-right:28px}
+  td{color:var(--mut)}td b{color:var(--txt);display:block}
+  kbd,code{font:600 13px/1 ui-monospace,Menlo,Consolas,monospace;background:#1a2039;border:1px solid #3a4470;border-radius:6px;padding:4px 8px;color:var(--txt);display:inline-block}
+  code{padding:2px 6px;font-weight:500}
+
+  .dl{margin-top:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+  .dl>div{display:flex;align-items:center;gap:16px;padding:16px 18px;border-top:1px solid var(--line)}
+  .dl>div:first-child{border-top:0}
+  .dl .t{flex:1;min-width:0}.dl p{color:var(--mut);font-size:14px}
+  .dl .btn{min-width:150px}
+  .dl .me h3::after{content:"seu computador";font:600 12px var(--body);color:var(--ok);margin-left:10px}
+
+  details{border-bottom:1px solid var(--line)}
+  summary{cursor:pointer;padding:15px 30px 15px 0;font-weight:600;position:relative;list-style:none}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";position:absolute;right:6px;top:11px;font-size:20px;color:var(--a)}
+  details[open] summary::after{content:"–"}
+  details>div{color:var(--mut);padding:0 0 18px;max-width:68ch}
+  details div>*+*{margin-top:8px}
+  details ol{padding-left:20px}details b{color:var(--txt)}
+  .faq{margin-top:10px}
+
+  @media(max-width:720px){
+    .wrap{padding:26px 18px 48px}
+    .hero,.game{grid-template-columns:1fr}
+    .game{gap:14px}
+    section{margin-top:46px}
+    .acts .btn{flex:1 1 100%}
+    .dl>div{flex-wrap:wrap}.dl .t{flex-basis:100%}.dl .btn{flex:1}
+    .tabs button{font-size:14px;padding:8px 4px}
+    th{white-space:normal;width:34%;padding-right:14px}
+  }
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="logo">NEXT<b>RADIO</b></div>
-  <h1>Voz e rádio para jogos táticos</h1>
-  <p class="lead">Canais estilo TeamSpeak, rádio por frequência (curto, médio e longo alcance) e voz por proximidade, ligado ao Arma 3.
-    <b>Não precisa de conta</b> para baixar nem para ouvir.</p>
 
-  <div class="hero" id="hero"></div>
-  <p class="note" id="hero-note"></p>
-
-  <div class="grid">
-    <div class="card" id="card-win">
-      <h3>Windows</h3><p>Windows 10 ou 11 (64 bits). Instala com um clique.</p>
-      <a class="btn" id="dl-win" href="#">Baixar para Windows</a>
+  <div class="hero">
+    <div>
+      <h1>Fale com a equipe sem sair do jogo</h1>
+      <p class="lead">Voz automática e rádio para Arma 3, DDTank e outros jogos. Você fala e a equipe ouve, sem precisar de conta.</p>
+      <div class="acts" id="hero"></div>
+      <p class="note" id="hero-note"></p>
     </div>
-    <div class="card" id="card-linux">
-      <h3>Linux</h3><p>AppImage roda em qualquer distro. O .deb é para Ubuntu/Debian.</p>
-      <a class="btn" id="dl-appimage" href="#">Baixar AppImage</a>
-      <p></p>
-      <a class="btn alt" id="dl-deb" href="#">Baixar .deb</a>
-    </div>
-    <div class="card">
-      <h3>Mod do Arma 3</h3><p>Liga o programa ao jogo. Baixe junto com o programa.</p>
-      <a class="btn" href="/downloads/NextRadio-mod.zip" download>Baixar mod</a>
-    </div>
-    <div class="card">
-      <h3>No navegador</h3><p>Sem instalar nada. Dá para ouvir e falar, mas sem ler a posição do jogo.</p>
-      <a class="btn alt" id="dl-web" href="#">Abrir no navegador</a>
+    <div class="set" aria-hidden="true">
+      <div class="lcd"><small><span id="lcd-game"></span><span>RÁDIO 1</span></small><strong id="lcd-freq"></strong><span id="lcd-who"></span></div>
+      <div class="rx"><i></i><span id="lcd-voice"></span></div>
+      <div class="grill"></div>
     </div>
   </div>
 
-  <h2>Como usar</h2>
-  <ol>
-    <li><b>Instale</b> e abra o NEXT RADIO.</li>
-    <li>Digite seu <b>nome</b> e o <b>código</b>: <code>OUVIR</code> só escuta o rádio (sem microfone), o <b>código da equipe</b> entra com microfone. Peça ao seu líder.</li>
-    <li>Para o rádio acompanhar o jogo, <a href="/downloads/NextRadio-mod.zip" style="color:var(--a)">instale o mod <b>@NextRadio</b></a>: use o botão <b>Instalar mod no Arma 3</b> dentro do programa (ou baixe e descompacte na pasta do jogo). No launcher do jogo, em <b>Mods</b>, só na primeira vez, adicione a pasta <code>@NextRadio</code> como mod local e deixe marcada. O app mostra <b>Arma 3 conectado · plugin ativo</b>.</li>
-    <li><b>Ao entrar na partida</b>, você vai sozinho para o canal <b>Em jogo</b> e só ouve quem também está nela com o NEXT RADIO. Ao sair, volta para o seu canal.</li>
-    <li><b>Para falar, é só falar</b>: a voz abre sozinha. Para o rádio, segure <b>Caps Lock</b> (rádio 1) ou <b>Ctrl + Caps Lock</b> (rádio 2).</li>
-    <li>Com outra janela na frente aparece um <b>símbolo</b>: clique nele ou aperte <b>Ctrl + P</b> na partida para mexer no rádio. No Arma 3, em Opções → Vídeo, use o modo <b>Janela em tela cheia</b>.</li>
-    <li><b>O rádio se ajusta sozinho</b>: na partida, o rádio 1 é o seu esquadrão e o rádio 2 é o seu lado. Não precisa digitar frequência.</li>
-    <li>No Windows e no AppImage, o programa e o mod se atualizam sozinhos, fora da partida.</li>
-  </ol>
+  <section>
+    <h2>Escolha o seu jogo</h2>
+    <p>O programa é o mesmo para todos. Só muda o jeito de se reunir com a equipe.</p>
+    <div class="tabs" role="tablist" aria-label="Jogo">
+      <button role="tab" id="t-arma" aria-controls="g-arma" type="button">Arma 3</button>
+      <button role="tab" id="t-ddtank" aria-controls="g-ddtank" type="button">DDTank</button>
+      <button role="tab" id="t-outros" aria-controls="g-outros" type="button">Outros jogos</button>
+    </div>
 
-  <h2>Avisos</h2>
-  <div class="warn">
-    <b>Windows:</b> o instalador ainda não é assinado digitalmente, então podem aparecer dois avisos.<br>
-    1. No navegador, dizendo que o arquivo não é baixado com frequência: nos três pontinhos (⋯) do download, escolha <b>Manter</b>.<br>
-    2. Ao abrir, "O Windows protegeu o computador": clique em <b>Mais informações → Executar assim mesmo</b>.<br>
-    Baixe só por esta página.<br><br>
-    <b>Dono de servidor do Arma 3:</b> o mod é assinado. Se o servidor verifica assinaturas, copie <code>@NextRadio/keys/nextradio.bikey</code>
-    para a pasta <code>keys</code> do servidor.<br><br>
-    <b>Linux:</b> no AppImage, dê permissão com <code>chmod +x NEXT-RADIO.AppImage</code> e abra. As teclas de falar globais (com o jogo na frente)
-    funcionam em X11; no Wayland podem não funcionar, nesse caso use a sessão X11 ou as teclas com a janela do app em foco.
-  </div>
+    <div class="game" id="g-arma" role="tabpanel" aria-labelledby="t-arma">
+      <div>
+        <h3>Como começar</h3>
+        <ol class="steps">
+          <li><b>Instale e entre</b><p>Coloque seu nome e o código da equipe. Nas próximas vezes o programa entra sozinho.</p></li>
+          <li><b>Instale o mod</b><p>Clique em <b>Instalar mod no Arma 3</b>, dentro do programa. No launcher do jogo, em Mods, adicione a pasta <code>@NextRadio</code> como mod local e deixe marcada. É só na primeira vez.</p></li>
+          <li><b>Deixe o jogo em janela</b><p>Em Opções, Vídeo, escolha <b>Janela em tela cheia</b>. Assim o símbolo do rádio aparece por cima.</p></li>
+          <li><b>Entre no servidor</b><p>O programa mostra "Na partida" e ajusta o rádio sozinho.</p></li>
+        </ol>
+      </div>
+      <div>
+        <h3>Quem ouve você</h3>
+        <dl class="who">
+          <dt>Falando normal</dt><dd>Quem está perto de você no mapa. Quanto mais longe, mais baixo.</dd>
+          <dt>Rádio 1</dt><dd>O seu esquadrão.</dd>
+          <dt>Rádio 2</dt><dd>Todo o seu lado. O adversário não escuta.</dd>
+          <dt>Depois de morrer</dt><dd>Só outros mortos da partida, até renascer.</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="game" id="g-ddtank" role="tabpanel" aria-labelledby="t-ddtank" hidden>
+      <div>
+        <h3>Como começar</h3>
+        <ol class="steps">
+          <li><b>Instale e entre</b><p>Coloque seu nome e o código da equipe. Nas próximas vezes o programa entra sozinho.</p></li>
+          <li><b>Escolha a equipe</b><p>Na lista de canais, abra <b>DDTank</b> e clique em Equipe 1, 2 ou 3. Todo o seu time entra na mesma.</p></li>
+          <li><b>Abra o DDTank e jogue</b><p>Combine ângulo, força e vento falando. O símbolo do rádio fica por cima do jogo.</p></li>
+        </ol>
+        <p>Não precisa de mod: o programa não mexe no DDTank.</p>
+      </div>
+      <div>
+        <h3>Quem ouve você</h3>
+        <dl class="who">
+          <dt>Falando normal</dt><dd>Só quem está na mesma equipe do NEXT RADIO.</dd>
+          <dt>Rádio</dt><dd>Todo mundo que está em DDTank, em qualquer equipe. Bom para chamar gente para a sala.</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="game" id="g-outros" role="tabpanel" aria-labelledby="t-outros" hidden>
+      <div>
+        <h3>Como começar</h3>
+        <ol class="steps">
+          <li><b>Instale e entre</b><p>Coloque seu nome e o código da equipe. Nas próximas vezes o programa entra sozinho.</p></li>
+          <li><b>Escolha a sala</b><p>Na lista de canais, abra <b>Outros jogos</b> e clique em Sala 1, 2 ou 3. Combine com os amigos qual é a de vocês.</p></li>
+          <li><b>Abra o seu jogo</b><p>Use o jogo em janela ou em janela sem bordas para ver o símbolo do rádio por cima.</p></li>
+        </ol>
+        <p>Não precisa de mod nem de configuração no jogo.</p>
+      </div>
+      <div>
+        <h3>Quem ouve você</h3>
+        <dl class="who">
+          <dt>Falando normal</dt><dd>Só quem está na mesma sala.</dd>
+          <dt>Rádio</dt><dd>Todo mundo que está em Outros jogos, em qualquer sala.</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Como falar</h2>
+    <table>
+      <tr><th scope="row">É só falar</th><td><b>Voz da equipe</b>O microfone abre quando você fala e fecha quando você para.</td></tr>
+      <tr><th scope="row"><kbd>Caps Lock</kbd></th><td><b>Rádio 1</b>Segure para falar e solte para terminar.</td></tr>
+      <tr data-only="arma"><th scope="row"><kbd>Ctrl</kbd> <kbd>Caps Lock</kbd></th><td><b>Rádio 2</b>Segure para falar com todo o seu lado.</td></tr>
+      <tr data-only="arma"><th scope="row"><kbd>Ctrl</kbd> <kbd>Tab</kbd></th><td><b>Alcance da voz</b>Troca entre sussurro, normal e grito.</td></tr>
+      <tr data-only="arma"><th scope="row"><kbd>Ctrl</kbd> <kbd>P</kbd></th><td><b>Abrir os controles</b>Mostra o rádio por cima do jogo durante a partida.</td></tr>
+      <tr><th scope="row">Símbolo do rádio</th><td><b>Volume e microfone</b>Clique para abrir os controles. Arraste para mudar de lugar.</td></tr>
+    </table>
+    <p class="note">Prefere apertar para falar? Em Ajustes, Minha voz, escolha "Apertar V para falar".</p>
+  </section>
+
+  <section id="baixar">
+    <h2>Baixar</h2>
+    <div class="dl">
+      <div id="row-win"><div class="t"><h3>Windows</h3><p>Windows 10 ou 11, 64 bits. Instala com um clique.</p></div><a class="btn" id="dl-win" href="#">Baixar para Windows</a></div>
+      <div id="row-linux"><div class="t"><h3>Linux</h3><p>AppImage para qualquer distribuição. O .deb é para Ubuntu e Debian.</p></div><a class="btn" id="dl-appimage" href="#">Baixar AppImage</a><a class="btn alt" id="dl-deb" href="#">Baixar .deb</a></div>
+      <div><div class="t"><h3>Navegador</h3><p>Sem instalar. As teclas só funcionam com a página aberta na frente.</p></div><a class="btn alt" id="dl-web" href="#" target="_blank" rel="noopener">Abrir no navegador</a></div>
+      <div data-only="arma"><div class="t"><h3>Mod do Arma 3</h3><p>O programa já instala para você. Baixe aqui se preferir colocar na mão.</p></div><a class="btn alt" href="/downloads/NextRadio-mod.zip" download>Baixar mod</a></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Dúvidas</h2>
+    <div class="faq">
+      <details><summary>Qual código eu uso?</summary><div>
+        <p>O <b>código da equipe</b> entra com microfone. Peça ao seu líder.</p>
+        <p>O código <code>OUVIR</code> entra sem microfone, só para escutar.</p></div></details>
+      <details><summary>O Windows mostrou um aviso. O que eu faço?</summary><div>
+        <p>O instalador ainda não tem assinatura digital, então o Windows avisa antes de abrir. Baixe só por esta página.</p>
+        <ol><li>No navegador, abra os três pontinhos do download e escolha <b>Manter</b>.</li>
+        <li>Em "O Windows protegeu o computador", clique em <b>Mais informações</b> e depois em <b>Executar assim mesmo</b>.</li></ol></div></details>
+      <details><summary>Ninguém me ouve</summary><div>
+        <ol><li>Veja se a barra do microfone se mexe quando você fala. Se não, confira o microfone nas configurações de som do computador.</li>
+        <li>Se a barra se mexe mas não abre, aumente a <b>Sensibilidade</b> em Ajustes.</li>
+        <li>Confira se a equipe está no mesmo canal que você ou, no Arma 3, no mesmo servidor e com o mod.</li>
+        <li>Se aparecer "só ouvindo", você entrou com o código <code>OUVIR</code> ou o microfone está bloqueado.</li></ol></div></details>
+      <details><summary>O símbolo não aparece por cima do jogo</summary><div>
+        <p>O jogo em tela cheia exclusiva cobre tudo. Use janela, janela sem bordas ou "Janela em tela cheia". As teclas do rádio continuam funcionando mesmo sem o símbolo.</p></div></details>
+      <details><summary>Preciso baixar de novo a cada atualização?</summary><div>
+        <p>Não, no Windows e no AppImage. O programa e o mod se atualizam sozinhos, nunca no meio de uma partida do Arma 3 nem enquanto você fala.</p>
+        <p>No <b>.deb</b>, baixe a versão nova por aqui.</p></div></details>
+      <details><summary>Uso Linux. Tem algo diferente?</summary><div>
+        <p>No AppImage, dê permissão com <code>chmod +x NEXT-RADIO.AppImage</code> e abra.</p>
+        <p>As teclas com o jogo na frente funcionam em X11. No Wayland podem não funcionar: nesse caso, entre pela sessão X11.</p></div></details>
+      <details><summary>Tenho um servidor de Arma 3</summary><div>
+        <p>O mod é assinado. Se o servidor verifica assinaturas, copie <code>@NextRadio/keys/nextradio.bikey</code> para a pasta <code>keys</code> dele.</p></div></details>
+    </div>
+  </section>
 </div>
 
 <script>
-/* Os instaladores são gerados pelo GitHub (.github/workflows/radio-apps.yml) e ficam na release radio-latest. */
+/* Os instaladores são gerados pelo GitHub (.github/workflows/radio-apps.yml) e ficam na release radio-latest.
+   Esta mesma página abre dentro da aba lateral do site (next-radio.js): aí a classe "aba" esconde o logotipo. */
 var REPO = 'crazysupremo/gamerwork-platform';
 var WEB_URL = '/radio/';
 var BASE = 'https://github.com/' + REPO + '/releases/download/radio-latest/';
@@ -98,20 +252,59 @@ $('dl-appimage').href = BASE + FILES.appimage;
 $('dl-deb').href = BASE + FILES.deb;
 $('dl-web').href = WEB_URL;
 
-var ua = navigator.userAgent || '', plat = (navigator.platform || '');
-var os = /Windows/i.test(ua) ? 'win' : (/Android/i.test(ua) ? 'mobile' : (/iPhone|iPad|iPod/i.test(ua) ? 'mobile' : (/Linux|X11/i.test(ua + plat) ? 'linux' : 'other')));
-var hero = $('hero'), note = $('hero-note');
-function btn(href, text, alt){ var a = document.createElement('a'); a.className = 'btn' + (alt ? ' alt' : ''); a.href = href; a.textContent = text; hero.appendChild(a); }
+/* ---- jogo escolhido: passos, teclas e visor do rádio */
+var GAMES = {
+  arma: { name: 'ARMA 3', freq: '142.335', who: 'Esquadrão', voice: 'Voz: quem está perto' },
+  ddtank: { name: 'DDTANK', freq: '46.000', who: 'Todos em DDTank', voice: 'Voz: sua equipe' },
+  outros: { name: 'OUTROS JOGOS', freq: '47.000', who: 'Todos em Outros jogos', voice: 'Voz: sua sala' }
+};
+var KEYS = Object.keys(GAMES);
+function pick(g, focus) {
+  KEYS.forEach(function (k) {
+    $('g-' + k).hidden = k !== g;
+    $('t-' + k).setAttribute('aria-selected', k === g);
+    $('t-' + k).tabIndex = k === g ? 0 : -1;
+  });
+  document.querySelectorAll('[data-only]').forEach(function (el) { el.hidden = el.dataset.only !== g; });
+  $('lcd-game').textContent = GAMES[g].name; $('lcd-freq').textContent = GAMES[g].freq;
+  $('lcd-who').textContent = GAMES[g].who; $('lcd-voice').textContent = GAMES[g].voice;
+  if (focus) $('t-' + g).focus();
+  try { localStorage.setItem('nxr.jogo', g); } catch (e) { /* só não lembra */ }
+}
+KEYS.forEach(function (k, i) {
+  $('t-' + k).onclick = function () { pick(k); };
+  $('t-' + k).onkeydown = function (e) {
+    var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (d) { e.preventDefault(); pick(KEYS[(i + d + KEYS.length) % KEYS.length], true); }
+  };
+});
+var last = null; try { last = localStorage.getItem('nxr.jogo'); } catch (e) { /* sem memória */ }
+pick(KEYS.indexOf(last) >= 0 ? last : 'arma');
 
+/* ---- botão principal conforme o computador */
+var ua = navigator.userAgent || '', plat = (navigator.platform || '');
+var os = /Windows/i.test(ua) ? 'win' : /Android|iPhone|iPad|iPod/i.test(ua) ? 'mobile' : /Linux|X11/i.test(ua + plat) ? 'linux' : 'other';
+var hero = $('hero'), note = $('hero-note');
+function btn(href, text, alt) {
+  var a = document.createElement('a'); a.className = 'btn' + (alt ? ' alt' : ''); a.href = href; a.textContent = text;
+  if (href === WEB_URL) { a.target = '_blank'; a.rel = 'noopener'; }
+  hero.appendChild(a); return a;
+}
 function show(ready) {
-if (!ready) {
-  // instaladores ainda não publicados: nada de botão quebrado
-  document.querySelectorAll('#card-win .btn, #card-linux .btn').forEach(function (a) { a.removeAttribute('href'); a.textContent = 'Em breve'; a.style.opacity = '.5'; a.style.pointerEvents = 'none'; });
-  btn('#', 'Em breve', true); hero.firstChild.style.opacity = '.6'; hero.firstChild.style.pointerEvents = 'none';
-  note.textContent = 'Os instaladores para Windows e Linux estão sendo preparados. Esta página vai liberar o download assim que ficarem prontos.';
-} else if (os === 'win') { btn(BASE + FILES.win, 'Baixar para Windows'); if (WEB_URL) btn(WEB_URL, 'Abrir no navegador', true); note.textContent = 'NEXT-RADIO-Setup.exe · instalação com um clique'; $('card-win').classList.add('me'); }
-else if (os === 'linux') { btn(BASE + FILES.appimage, 'Baixar para Linux (AppImage)'); btn(BASE + FILES.deb, 'Baixar .deb', true); note.textContent = 'AppImage roda em qualquer distro · .deb para Ubuntu/Debian'; $('card-linux').classList.add('me'); }
-else { if (WEB_URL) btn(WEB_URL, 'Abrir no navegador'); note.textContent = 'O app de instalar existe para Windows e Linux.' + (WEB_URL ? ' Neste aparelho use o navegador para ouvir o rádio.' : ''); }
+  if (!ready) { // instaladores ainda não publicados: nada de botão quebrado
+    document.querySelectorAll('#row-win .btn, #row-linux .btn').forEach(function (a) { a.removeAttribute('href'); a.textContent = 'Em breve'; a.classList.add('off'); });
+    btn(WEB_URL, 'Abrir no navegador');
+    note.textContent = 'Os instaladores estão sendo preparados. O download aparece aqui assim que ficarem prontos.';
+  } else if (os === 'win') {
+    btn(BASE + FILES.win, 'Baixar para Windows'); btn(WEB_URL, 'Abrir no navegador', true);
+    note.textContent = 'Windows 10 ou 11. Instala com um clique.'; $('row-win').className = 'me';
+  } else if (os === 'linux') {
+    btn(BASE + FILES.appimage, 'Baixar para Linux'); btn(BASE + FILES.deb, 'Baixar .deb', true);
+    note.textContent = 'AppImage roda em qualquer distribuição.'; $('row-linux').className = 'me';
+  } else {
+    btn(WEB_URL, 'Abrir no navegador');
+    note.textContent = 'O programa de instalar é para Windows e Linux. Neste aparelho, use pelo navegador.';
+  }
 }
 // Antes da primeira geração os arquivos ainda não existem: aí mostra "Em breve" em vez de botão quebrado.
 fetch('https://api.github.com/repos/' + REPO + '/releases/tags/radio-latest')

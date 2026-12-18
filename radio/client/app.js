@@ -354,7 +354,7 @@ function uiCommand(c) {
 }
 
 /* ------------------------------------------------------------------ rádios */
-// Automático (padrão): fora do jogo todos na mesma frequência; na partida, rádio 1 = esquadrão e rádio 2 = lado,
+// Automático (padrão): fora da partida, a frequência do jogo do canal (DDTank, Outros jogos) ou a geral; na partida do Arma 3, rádio 1 = esquadrão e rádio 2 = lado,
 // calculados do que o mod informa. Quem muda de esquadrão muda de frequência junto, sem configurar nada.
 // A chave é o lado: o adversário não escuta nem por coincidência de frequência.
 const COMMON = '45.500';
@@ -365,12 +365,22 @@ const manual = saved('nxr.radios', [
 manual.forEach((r, i) => { if (!r.type) r.type = i ? 'lr' : 'sr'; });
 let autoRadio = saved('nxr.autoradio', true);
 let radios = [];
+const channelStore = window.nx ? localStorage : sessionStorage; // o programa volta para o mesmo canal ao reabrir
+let myChannel = channelStore.getItem('nxr.channel') || 'lobby'; // o que a pessoa escolheu
+const channel = (id) => state.channels.find((c) => c.id === id);
+/** Jogo do canal em que a pessoa está: {name, freq} ou null (Lobby, Arma 3, Descanso = rádio geral). */
+function channelGame() {
+  const c = channel(myChannel);
+  const top = c && c.parent ? channel(c.parent) : c;
+  return top && top.freq ? top : null;
+}
 const synced = () => autoRadio && game.inGame && game.side !== null && game.group !== null;
 function wantedRadios() {
   if (!autoRadio) return manual.map((r, i) => ({ ...r, name: `Rádio ${i + 1}` }));
   const vol = manual.map((r) => r.vol);
   if (!synced()) {
-    return [{ name: 'Rádio geral', freq: COMMON, key: '', vol: vol[0], on: true, type: 'sr' },
+    const g = channelGame();
+    return [{ name: g ? `Todos: ${g.name}` : 'Rádio geral', freq: g ? g.freq : COMMON, key: '', vol: vol[0], on: true, type: 'sr' },
       { name: 'Lado', freq: '', key: '', vol: vol[1], on: false, type: 'lr' }];
   }
   const has = game.has || { sr: true, mr: true, lr: true };
@@ -431,7 +441,7 @@ syncRadios();
 setVmode(vmode); // só aqui: usa os rádios
 
 /* ------------------------------------------------------------------ canais */
-socket.on('state', (s) => { state = s; renderTree(); });
+socket.on('state', (s) => { state = s; renderTree(); syncRadios(); showNow(); });
 let lastTree = '';
 function renderTree() {
   const root = $('#tree');
@@ -458,14 +468,14 @@ function renderTree() {
   root.innerHTML = html;
 }
 // no aperto (e não no clique): a lista é redesenhada enquanto os outros falam e o clique se perderia
-let myChannel = 'lobby'; // o que a pessoa escolheu
 $('#tree').addEventListener('pointerdown', (e) => {
   const el = e.target.closest('[data-ch]');
   if (!el || !me || e.button !== 0) return;
   if (el.dataset.ch === 'game') return; // "Em jogo" é automático
   myChannel = el.dataset.ch;
-  sessionStorage.setItem('nxr.channel', myChannel);
+  channelStore.setItem('nxr.channel', myChannel);
   socket.emit('channel:join', myChannel);
+  syncRadios();
   showNow();
 });
 
@@ -488,11 +498,13 @@ function sendGame(s) {
 }
 // uma frase grande: onde estou e quem me ouve
 function showNow() {
-  $('#now').textContent = !game.inGame ? 'Fora do jogo' : game.alive ? 'Na partida' : 'Você morreu';
+  const c = channel(myChannel), g = channelGame();
+  const ch = c ? c.name : 'Lobby';
+  $('#now').textContent = !game.inGame ? `Canal ${ch}` : game.alive ? 'Na partida' : 'Você morreu';
   $('#now-box').className = `panel now ${!game.inGame ? '' : game.alive ? 'on' : 'dead'}`;
-  const ch = (state.channels.find((c) => c.id === myChannel) || {}).name || 'Lobby';
   $('#match-note').textContent = !game.inGame
-    ? `Sua voz vai para o canal ${ch}. Ao entrar na partida, o rádio se ajusta sozinho.`
+    ? g ? `Quem está neste canal ouve você. O rádio fala com todo mundo em ${g.name}, em qualquer equipe ou sala.`
+      : 'Quem está neste canal ouve você. No Arma 3, ao entrar na partida, o rádio se ajusta sozinho.'
     : !game.alive
     ? 'Até renascer, você só fala e ouve outros mortos desta partida.'
     : game.session === -1
@@ -601,8 +613,7 @@ async function autoJoin() {
   await join();
   if (!me && /inválido/i.test($('#login-err').textContent)) { save('nxr.code', ''); $('#in-code').value = ''; $('#login-err').textContent = 'O código mudou. Peça o novo ao seu líder.'; }
 }
-$('#btn-leave').onclick = () => { save('nxr.code', ''); sessionStorage.removeItem('nxr.channel'); location.href = location.pathname; };
-myChannel = sessionStorage.getItem('nxr.channel') || 'lobby';
+$('#btn-leave').onclick = () => { save('nxr.code', ''); channelStore.removeItem('nxr.channel'); location.href = location.pathname; };
 showNow();
 
 socket.on('connect', async () => {

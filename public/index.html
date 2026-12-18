@@ -15,11 +15,11 @@ try { if (localStorage.getItem('pv2_last_theme') === 'noite-de-lancamento') docu
 </script>
 
 <meta name="theme-color" content="#14151a" />
-<link rel="stylesheet" href="/fonts/fonts.css?v=0.99.9" />
-<link rel="stylesheet" href="/style.css?v=0.99.9" />
-<link rel="stylesheet" href="/plus2.css?v=0.99.9" />
-<link rel="stylesheet" href="/legal-ui.css?v=0.99.9" />
-<script src="/consent.js?v=0.99.9"></script>
+<link rel="stylesheet" href="/fonts/fonts.css?v=0.99.10" />
+<link rel="stylesheet" href="/style.css?v=0.99.10" />
+<link rel="stylesheet" href="/plus2.css?v=0.99.10" />
+<link rel="stylesheet" href="/legal-ui.css?v=0.99.10" />
+<script src="/consent.js?v=0.99.10"></script>
 </head>
 <body>
 
@@ -82,8 +82,18 @@ try { if (localStorage.getItem('pv2_last_theme') === 'noite-de-lancamento') docu
 </script>
 
 
+<!-- ABA NEXT RADIO: desliza por cima do login e do site (next-radio.js). Conteúdo em /baixar-radio.html -->
+<div id="nxr-aba" class="nxr-aba" inert>
+  <div class="nxr-fade"></div>
+  <div class="nxr-sheet" role="dialog" aria-modal="true" aria-label="NEXT RADIO">
+    <div class="nxr-head"><span>NEXT<b>RADIO</b></span><button type="button" class="nxr-close">Fechar ✕</button></div>
+    <iframe data-src="/baixar-radio.html" title="Sobre o NEXT RADIO e download"></iframe>
+  </div>
+</div>
+
 <!-- TELA DE LOGIN / REGISTRO (com landing pública acima, pra quem ainda não tem conta) -->
 <div id="auth-screen" class="auth-screen hidden">
+  <button type="button" id="nxr-tab" class="nxr-tab" aria-expanded="false" aria-controls="nxr-aba">NEXT RADIO</button>
   <!-- Vídeo de fundo opcional: se algum arquivo existir em public/videos/bg-1.mp4 etc,
        ele toca em loop atrás do login. Sem vídeo nenhum, some sozinho sem quebrar nada. -->
   <video id="auth-bg-video" class="auth-bg-video hidden" autoplay muted loop playsinline></video>
@@ -131,7 +141,7 @@ try { if (localStorage.getItem('pv2_last_theme') === 'noite-de-lancamento') docu
           <button type="button" id="btn-hero-features" class="auth-hero-cta-secondary">
             <span class="ng-icon-wrap" data-icon="zap"></span> Ver Recursos
           </button>
-          <a href="/baixar-radio.html" target="_blank" rel="noopener" class="install-app-btn next-radio-link" title="Voz e rádio para o Arma 3 (Windows e Linux)">📻 Baixar NEXT RADIO</a>
+          <a href="/baixar-radio.html" target="_blank" rel="noopener" class="install-app-btn next-radio-link" title="Voz e rádio para Arma 3, DDTank e outros jogos">📻 Conhecer o NEXT RADIO</a>
         </div>
 
         <!-- Selos de confiança — deixa visível, antes mesmo de entrar, que a
@@ -422,6 +432,9 @@ try { if (localStorage.getItem('pv2_last_theme') === 'noite-de-lancamento') docu
     </form>
 
       <p id="auth-error" class="auth-error"></p>
+
+      <!-- no celular o lado esquerdo (com a aba) some: a entrada fica aqui -->
+      <a href="/baixar-radio.html" target="_blank" rel="noopener" class="next-radio-link nxr-card"><span><b>NEXT RADIO</b> · voz para Arma 3, DDTank e outros jogos</span><span aria-hidden="true">›</span></a>
 
       <div class="auth-promo-card">
         <span class="auth-promo-icon"><span class="ng-icon-wrap" data-icon="gamepad-2"></span></span>
@@ -2445,9 +2458,9 @@ try { if (localStorage.getItem('pv2_last_theme') === 'noite-de-lancamento') docu
         <div class="downloads-item-icon">📻</div>
         <div class="downloads-item-text">
           <strong>NEXT RADIO</strong>
-          <span>Voz e rádio para o Arma 3. Windows e Linux, sem precisar de conta.</span>
+          <span>Voz e rádio para Arma 3, DDTank e outros jogos. Sem precisar de conta.</span>
         </div>
-        <a href="/baixar-radio.html" class="downloads-item-btn" target="_blank" rel="noopener">Baixar</a>
+        <a href="/baixar-radio.html" class="downloads-item-btn next-radio-link" target="_blank" rel="noopener">Ver</a>
       </div>
       <div class="downloads-item">
         <div class="downloads-item-icon">🧩</div>
@@ -2680,18 +2693,18 @@ try { if (localStorage.getItem('pv2_last_theme') === 'noite-de-lancamento') docu
      pessoa, nunca passa nem fica salvo no nosso servidor. Só carrega depois do
      "Aceitar" no aviso de cookies ou do clique no botão do player (app.js). -->
 <script src="/socket.io/socket.io.js"></script>
-<script src="/icons.js?v=0.99.9"></script>
-<script src="/sfx.js?v=0.99.9"></script>
-<script src="/plus2.js?v=0.99.9"></script>
-<script src="/plus2-live.js?v=0.99.9"></script>
-<script src="/plus2-mascot.js?v=0.99.9"></script>
-<script src="/plus2-fx.js?v=0.99.9"></script>
-<script src="/plus2-quick.js?v=0.99.9"></script>
-<script src="/plus2-nbmusic.js?v=0.99.9"></script>
-<script src="/plus2-interact.js?v=0.99.9"></script>
-<script src="/app.js?v=0.99.9"></script>
-<script src="/legal-ui.js?v=0.99.9"></script>
-<script src="/a11y.js?v=0.99.9"></script>
+<script src="/icons.js?v=0.99.10"></script>
+<script src="/sfx.js?v=0.99.10"></script>
+<script src="/plus2.js?v=0.99.10"></script>
+<script src="/plus2-live.js?v=0.99.10"></script>
+<script src="/plus2-mascot.js?v=0.99.10"></script>
+<script src="/plus2-fx.js?v=0.99.10"></script>
+<script src="/plus2-quick.js?v=0.99.10"></script>
+<script src="/plus2-nbmusic.js?v=0.99.10"></script>
+<script src="/plus2-interact.js?v=0.99.10"></script>
+<script src="/app.js?v=0.99.10"></script>
+<script src="/legal-ui.js?v=0.99.10"></script>
+<script src="/a11y.js?v=0.99.10"></script>
 <script>
   // Dificulta cópia casual do conteúdo da página — bloqueia menu de botão
   // direito e alguns atalhos de DevTools. IMPORTANTE: isso NÃO esconde o
@@ -2712,6 +2725,7 @@ try { if (localStorage.getItem('pv2_last_theme') === 'noite-de-lancamento') docu
   });
 </script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
-<script src="/install-app.js?v=0.99.9"></script>
+<script src="/install-app.js?v=0.99.10"></script>
+<script src="/next-radio.js?v=0.99.10"></script>
 </body>
 </html>

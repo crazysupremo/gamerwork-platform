@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.99.10",
+    "date": "2026-12-18",
+    "changes": [
+      "NEXT RADIO: nova aba na tela de entrada e no menu, com explicações, dúvidas e download no mesmo lugar.",
+      "NEXT RADIO: agora também para DDTank e outros jogos, com canais próprios e um rádio para cada jogo.",
+      "NEXT RADIO: passos e teclas mudam conforme o jogo escolhido."
+    ]
+  },
+  {
     "version": "0.99.9",
     "date": "2026-12-18",
     "changes": [

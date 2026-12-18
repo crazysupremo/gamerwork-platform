@@ -29,6 +29,7 @@ function iceServers() {
 }
 
 /* ------------------------------------------------------------------ estado */
+// freq: rádio automático do jogo (vale também para os canais de dentro). Sem freq = rádio geral.
 const channels = [
   { id: 'lobby', name: 'Lobby', parent: null },
   { id: 'game', name: 'Em jogo', parent: null }, // automático: entra e sai sozinho com a partida
@@ -36,6 +37,14 @@ const channels = [
   { id: 'alpha', name: 'Alpha', parent: 'arma' },
   { id: 'bravo', name: 'Bravo', parent: 'arma' },
   { id: 'cmd', name: 'Comando', parent: 'arma' },
+  { id: 'ddtank', name: 'DDTank', parent: null, freq: '46.000' },
+  { id: 'dd1', name: 'Equipe 1', parent: 'ddtank' },
+  { id: 'dd2', name: 'Equipe 2', parent: 'ddtank' },
+  { id: 'dd3', name: 'Equipe 3', parent: 'ddtank' },
+  { id: 'outros', name: 'Outros jogos', parent: null, freq: '47.000' },
+  { id: 'sala1', name: 'Sala 1', parent: 'outros' },
+  { id: 'sala2', name: 'Sala 2', parent: 'outros' },
+  { id: 'sala3', name: 'Sala 3', parent: 'outros' },
   { id: 'rest', name: 'Descanso', parent: null },
 ];
 const channelIds = new Set(channels.map((c) => c.id).filter((id) => id !== 'game'));

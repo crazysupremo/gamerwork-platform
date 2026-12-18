@@ -45,7 +45,7 @@ input.f{flex:1;width:60px}
   <div id="radios"></div>
   <label class="row"><input id="auto" type="checkbox"> Frequência automática</label>
   <label class="row">Minha voz <select id="vmode"><option value="auto">Automática</option><option value="ptt">Apertar V</option><option value="mute">Desligada</option></select></label>
-  <label class="row">Alcance <select id="range"><option value="whisper">Sussurro (5 m)</option><option value="normal">Normal (25 m)</option><option value="yell">Gritar (60 m)</option></select></label>
+  <label class="row" id="range-row">Alcance <select id="range"><option value="whisper">Sussurro (5 m)</option><option value="normal">Normal (25 m)</option><option value="yell">Gritar (60 m)</option></select></label>
   <label class="row">Volume geral <input id="master" type="range" min="0" max="1.5" step="0.05"></label>
 </div>
 <script>
@@ -79,6 +79,7 @@ window.ov.onState((s, open) => {
   $('#sym').hidden = open;
   const off = !s.online || s.vmode === 'mute' || !s.canTalk;
   $('#sym').className = /^radio/.test(s.active || '') ? 'radio' : s.active ? 'voice' : s.hearing ? 'hear' : off ? 'off' : '';
+  $('#rng').hidden = $('#range-row').hidden = !s.inGame; // alcance só existe na partida do Arma 3
   $('#rng').textContent = { whisper: 'S', normal: 'N', yell: 'G' }[s.range] || '';
   $('#sym').title = !s.online ? 'Reconectando…' : 'Clique para abrir. Arraste para mudar de lugar.';
   s.radios.slice(0, 2).forEach((r, i) => {
