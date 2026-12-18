@@ -64,6 +64,7 @@ h3{margin:0 0 10px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;
 .ptt{flex:1;min-width:120px;padding:16px 10px;border-radius:12px;border:1px solid var(--line);background:#0c1020;cursor:pointer;font-weight:700}
 .ptt kbd{margin-left:6px;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--mut);font-size:11px}
 .ptt.down{background:linear-gradient(90deg,var(--b),var(--a));color:#06101a;box-shadow:0 0 24px rgba(0,229,255,.5)}
+.ptt.down kbd{color:#06101a;border-color:#06101a}
 .ptt:disabled{opacity:.4;cursor:not-allowed}
 .inline{display:flex;align-items:center;gap:10px;margin:8px 0;color:var(--mut);font-size:12px}
 .inline select{width:auto}
