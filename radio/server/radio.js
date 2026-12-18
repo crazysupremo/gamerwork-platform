@@ -7,7 +7,7 @@
 const path = require('path');
 const express = require('express');
 const { Server } = require('socket.io');
-const { audience, sanitizeRadios, RANGES, RADIO_TYPES, MAX_RANGE } = require('./world');
+const { audience, roomOf, sanitizeRadios, RANGES, RADIO_TYPES, MAX_RANGE } = require('./world');
 const { getTerrain } = require('./terrain');
 const ENV = { terrain: (w) => getTerrain(w) };
 
@@ -28,13 +28,14 @@ function iceServers() {
 /* ------------------------------------------------------------------ estado */
 const channels = [
   { id: 'lobby', name: 'Lobby', parent: null },
+  { id: 'game', name: 'Em jogo', parent: null }, // automático: entra e sai sozinho com a partida
   { id: 'arma', name: 'Arma 3', parent: null },
   { id: 'alpha', name: 'Alpha', parent: 'arma' },
   { id: 'bravo', name: 'Bravo', parent: 'arma' },
   { id: 'cmd', name: 'Comando', parent: 'arma' },
   { id: 'rest', name: 'Descanso', parent: null },
 ];
-const channelIds = new Set(channels.map((c) => c.id));
+const channelIds = new Set(channels.map((c) => c.id).filter((id) => id !== 'game'));
 /** @type {Map<string, any>} */
 const users = new Map();
 
@@ -104,7 +105,7 @@ function onConnection(socket) {
 
     me = {
       id: socket.id, socket, name, listenOnly, muted: false,
-      channelId: 'lobby', game: null, radios: [], ptt: null, heardBy: new Set(),
+      channelId: 'lobby', backTo: 'lobby', game: null, radios: [], ptt: null, heardBy: new Set(),
     };
     const peers = [...users.keys()];
     users.set(me.id, me);
@@ -114,6 +115,8 @@ function onConnection(socket) {
 
   on('channel:join', (id) => {
     if (!me || !channelIds.has(id)) return;
+    me.backTo = id;
+    if (me.game) return; // na partida fica em "Em jogo"; a escolha vale quando sair
     me.channelId = id;
     if (me.ptt) refreshTalker(me);
     queueState();
@@ -144,7 +147,15 @@ function onConnection(socket) {
   on('game:state', (s) => {
     if (!me || ++stateCount > 12) return;
     const before = publicUser(me);
-    if (!s || !s.inGame) { me.game = null; if (before.inGame) queueState(); return; }
+    const roomBefore = roomOf(me), wasAlive = !me.game || me.game.alive;
+    if (!s || !s.inGame) {
+      if (!me.game) return;
+      me.game = null;
+      me.channelId = me.backTo; // volta para o canal em que estava
+      if (me.ptt) refreshTalker(me);
+      queueState();
+      return;
+    }
     // has = quais rádios a pessoa TEM no jogo (curto/médio/longo); sem isso, não há restrição
     const has = s.has && typeof s.has === 'object' ? { sr: !!s.has.sr, mr: !!s.has.mr, lr: !!s.has.lr } : null;
     // world = nome do mapa (para achar o relevo); ranges = alcance real dos rádios segundo o jogo
@@ -152,13 +163,16 @@ function onConnection(socket) {
     const ranges = s.ranges && typeof s.ranges === 'object'
       ? { sr: Math.min(MAX_RANGE.sr, num(s.ranges.sr)), mr: Math.min(MAX_RANGE.mr, num(s.ranges.mr)), lr: Math.min(MAX_RANGE.lr, num(s.ranges.lr)) }
       : null;
+    const session = Number.isInteger(s.session) ? s.session : null; // qual servidor do Arma (ver roomOf)
     const prevWorld = me.game && me.game.world;
-    me.game = { pos: [num(s.pos && s.pos[0]), num(s.pos && s.pos[1]), num(s.pos && s.pos[2])], alive: s.alive !== false, has, world, ranges };
+    me.game = { pos: [num(s.pos && s.pos[0]), num(s.pos && s.pos[1]), num(s.pos && s.pos[2])], alive: s.alive !== false, has, world, ranges, session };
+    me.channelId = 'game';
     if (world && world !== prevWorld) socket.emit('env', { world, terrain: !!getTerrain(world) });
-    if (!me.game.alive && me.ptt && me.ptt.mode !== 'channel') { me.ptt = null; refreshTalker(me); }
+    if (me.ptt && wasAlive && !me.game.alive) { me.ptt = null; refreshTalker(me); } // morreu falando: corta
+    else if (me.ptt && roomOf(me) !== roomBefore) refreshTalker(me);
     // a posição muda 2x por segundo, mas só avisa todo mundo quando algo VISÍVEL na lista mudou
     const after = publicUser(me);
-    if (after.inGame !== before.inGame || after.talking !== before.talking) queueState();
+    if (after.inGame !== before.inGame || after.talking !== before.talking || after.channelId !== before.channelId) queueState();
   });
 
   // sinalização WebRTC (só repassa entre dois usuários conectados)

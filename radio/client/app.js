@@ -9,7 +9,7 @@ let me = null;
 let canTalk = false;
 let state = { channels: [], users: [] };
 let iceServers = [{ urls: 'stun:stun.l.google.com:19302' }];
-let game = { inGame: false, alive: true, pos: [0, 0, 0], has: null, world: null, ranges: null };
+let game = { inGame: false, alive: true, pos: [0, 0, 0], has: null, world: null, ranges: null, session: null };
 let env = null; // {world, terrain:boolean} — se o servidor tem o relevo deste mapa
 
 let ctx = null, master = null, noiseSrc = null;
@@ -240,7 +240,7 @@ function applyAudience() {
 
 /* -------------------------------------------------------------------- PTT */
 function modeFor(kind) {
-  if (kind === 'chan') return { mode: 'channel' };
+  if (kind === 'chan') return { mode: 'channel', range: $('#range').value };
   if (kind === 'voice') return game.inGame ? { mode: 'proximity', range: $('#range').value } : { mode: 'channel' };
   return { mode: 'radio', radio: Number(kind.slice(5)) };
 }
@@ -348,13 +348,14 @@ let myChannel = 'lobby';
 $('#tree').addEventListener('pointerdown', (e) => {
   const el = e.target.closest('[data-ch]');
   if (!el || !me || e.button !== 0) return;
+  if (el.dataset.ch === 'game') return; // "Em jogo" é automático
   myChannel = el.dataset.ch;
   socket.emit('channel:join', myChannel);
 });
 
 /* -------------------------------------------------------------------- jogo */
 function sendGame(s) {
-  game = { inGame: !!s.inGame, alive: s.alive !== false, pos: s.pos || [0, 0, 0], has: s.has || null, world: s.world || null, ranges: s.ranges || null };
+  game = { inGame: !!s.inGame, alive: s.alive !== false, pos: s.pos || [0, 0, 0], has: s.has || null, world: s.world || null, ranges: s.ranges || null, session: s.session ?? null };
   if (me) socket.emit('game:state', game);
   const el = $('#game-status');
   el.classList.toggle('on', game.inGame);
@@ -363,6 +364,13 @@ function sendGame(s) {
       (game.world ? ` · mapa ${game.world}${env && env.world === game.world ? (env.terrain ? ' (relevo ✓)' : ' (sem relevo: montanha não bloqueia)') : ''}` : '') +
       (game.has ? ` · rádios: ${['sr', 'mr', 'lr'].map((k) => `${{ sr: 'curto', mr: 'médio', lr: 'longo' }[k]} ${game.has[k] ? '✓' : '✗'}`).join(' ')}` : '')
     : 'Sem dados do jogo';
+  const match = $('#match-note');
+  match.hidden = !game.inGame;
+  match.textContent = !game.alive
+    ? 'Você morreu: até renascer, só fala e ouve outros mortos desta partida.'
+    : game.session === -1
+      ? 'Editor ou um jogador: você está sozinho nesta partida. Para ouvir outras pessoas, entrem no mesmo servidor.'
+      : 'Na partida você só ouve quem também está nela com o NEXT RADIO. Ao sair do jogo, volta para o seu canal.';
   markRadios();
 }
 // app desktop (Electron) alimenta posição real do Arma 3 e teclas globais

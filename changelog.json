@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.99.7",
+    "date": "2026-12-18",
+    "changes": [
+      "NEXT RADIO: ao entrar numa partida do Arma 3 você vai sozinho para o canal Em jogo e só ouve quem está nela. Ao sair, volta para o canal de antes.",
+      "NEXT RADIO: mortos só falam entre si até renascer. Baixe de novo o programa e o mod para usar a novidade."
+    ]
+  },
+  {
     "version": "0.99.6",
     "date": "2026-12-18",
     "changes": [

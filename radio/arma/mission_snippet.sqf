@@ -32,10 +32,14 @@ if (!hasInterface) exitWith {};
             private _ov = player getVariable ["NXR_radios", []];
             if (_ov isEqualType [] && { count _ov == 3 }) then { _sr = _ov select 0; _mr = _ov select 1; _lr = _ov select 2; };
 
+            // Qual servidor do Arma: quem está em outra partida não ouve (só um número; -1 = editor/um jogador)
+            private _sid = -1;
+            if (isMultiplayer) then { _sid = 7; { _sid = (_sid * 31 + _x) mod 100003; } forEach (toArray serverName); };
+
             diag_log format [
-                "NXRADIO|{""ev"":""s"",""in"":1,""x"":%1,""y"":%2,""z"":%3,""alive"":%4,""sr"":%5,""mr"":%6,""lr"":%7,""w"":""%8"",""r"":[%9,%10,%11]}",
+                "NXRADIO|{""ev"":""s"",""in"":1,""x"":%1,""y"":%2,""z"":%3,""alive"":%4,""sr"":%5,""mr"":%6,""lr"":%7,""w"":""%8"",""r"":[%9,%10,%11],""s"":%12}",
                 round (_p select 0), round (_p select 1), round (_p select 2), alive player, _sr, _mr, _lr,
-                worldName, _rg select 0, _rg select 1, _rlr
+                worldName, _rg select 0, _rg select 1, _rlr, _sid
             ];
             _wasIn = true;
         } else {

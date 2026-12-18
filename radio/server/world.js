@@ -3,7 +3,7 @@
  * NEXT RADIO — regras de quem ouve quem (puro, sem rede, fácil de testar).
  *
  * Modos de fala (PTT):
- *  - channel   : todos do mesmo canal (estilo TeamSpeak)
+ *  - channel   : todos do mesmo canal (estilo TeamSpeak); dentro da partida vira proximity
  *  - proximity : quem está perto no jogo (precisa de posição dos dois)
  *  - radio     : quem tem rádio ligado na mesma frequência/chave, dentro do alcance
  *                DO RÁDIO DE QUEM FALA. Quem está do lado também ouve a voz normal.
@@ -42,6 +42,19 @@ const normFreq = (f) => {
 
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], (a[2] || 0) - (b[2] || 0));
 const falloff = (d, r) => (d >= r ? 0 : Math.pow(1 - d / r, 1.3));
+/**
+ * Partida em que a pessoa está (null = fora do jogo). Como no "modo sério" do Task Force Radio,
+ * só se ouve quem está na mesma partida; quem está fora do jogo só ouve quem também está fora.
+ *  - session: identifica o servidor do Arma (o mod informa); -1 = editor/um jogador, sempre sozinho
+ *  - sem session (simulador ou mod antigo): separa pelo mapa
+ */
+function roomOf(u) {
+  if (!u.game) return null;
+  const { session, world } = u.game;
+  if (session === -1) return `solo:${u.id}`;
+  return session === null || session === undefined ? `mapa:${world || ''}` : `partida:${session}:${world || ''}`;
+}
+const isDead = (u) => !!(u.game && u.game.alive === false);
 const hasPos = (u) => !!(u.game && u.game.alive !== false && Array.isArray(u.game.pos));
 
 /** O jogador pode usar este rádio? (no jogo precisa TER o tipo; fora do jogo, sim) */
@@ -89,7 +102,9 @@ function audience(users, talker, ptt, env = {}) {
     r.noise = Math.max(r.noise, p.noise || 0);
     out.set(id, r);
   };
-  const others = [...users.values()].filter((u) => u.id !== talker.id);
+  const room = roomOf(talker);
+  // mesma partida (ou todos fora do jogo), e vivo só com vivo, morto só com morto
+  const others = [...users.values()].filter((u) => u.id !== talker.id && roomOf(u) === room && isDead(u) === isDead(talker));
 
   // voz direta por proximidade (também vale enquanto fala no rádio: "do lado ouve normal")
   const direct = (rangeName) => {
@@ -102,12 +117,15 @@ function audience(users, talker, ptt, env = {}) {
     }
   };
 
-  if (ptt.mode === 'channel') {
+  if (isDead(talker)) { // mortos conversam entre si até renascer; rádio não
+    if (ptt.mode !== 'radio') for (const u of others) add(u.id, { voice: 1 });
+  } else if (ptt.mode === 'channel' && talker.game) {
+    direct(ptt.range); // dentro da partida não existe "falar para o canal": é sempre voz por distância
+  } else if (ptt.mode === 'channel') {
     for (const u of others) if (u.channelId === talker.channelId) add(u.id, { voice: 1 });
   } else if (ptt.mode === 'proximity') {
     direct(ptt.range);
   } else if (ptt.mode === 'radio') {
-    if (talker.game && talker.game.alive === false) return []; // morto não fala
     direct('normal');
     const tx = talker.radios[Number(ptt.radio) || 0];
     if (usable(talker, tx)) {
@@ -134,4 +152,4 @@ function audience(users, talker, ptt, env = {}) {
   return [...out.values()].filter((r) => r.voice > 0 || r.radio > 0);
 }
 
-module.exports = { audience, sanitizeRadios, normFreq, usable, txRange, RANGES, RADIO_TYPES, MAX_RANGE, TERRAIN_K };
+module.exports = { audience, roomOf, sanitizeRadios, normFreq, usable, txRange, RANGES, RADIO_TYPES, MAX_RANGE, TERRAIN_K };

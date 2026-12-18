@@ -55,7 +55,7 @@
         <h3>Falar</h3>
         <div id="talk-btns" class="talk">
           <button data-k="voice" class="ptt" title="No jogo: proximidade. Fora do jogo: seu canal.">Voz <kbd>V</kbd></button>
-          <button data-k="chan" class="ptt" title="Sempre fala para todo o seu canal">Canal <kbd>C</kbd></button>
+          <button data-k="chan" class="ptt" title="Fora do jogo: todo o seu canal. No jogo: só quem está perto.">Canal <kbd>C</kbd></button>
           <button data-k="radio0" class="ptt">Rádio 1 <kbd>B</kbd></button>
           <button data-k="radio1" class="ptt">Rádio 2 <kbd>N</kbd></button>
         </div>
@@ -74,6 +74,7 @@
         <h3>Jogo</h3>
         <div id="arma-status" class="game-status hidden"></div>
         <div id="game-status" class="game-status" style="margin-top:8px">Sem dados do jogo</div>
+        <p id="match-note" class="hint" hidden></p>
         <details id="sim">
           <summary>Simulador (testar sem o Arma 3)</summary>
           <label class="inline"><input id="sim-on" type="checkbox"> Estou "no jogo"</label>

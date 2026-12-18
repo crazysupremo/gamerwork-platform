@@ -121,6 +121,19 @@ assert.deepStrictEqual(last('A', 'audience').payload.ids, ['G']);
 A.s.client('game:state', { inGame: true, alive: false, pos: [0, 0, 0] });
 assert.strictEqual(users.get('A').ptt, null);
 
+// 8b) a partida puxa para "Em jogo" e devolve para o canal de antes
+assert.strictEqual(users.get('A').channelId, 'game');
+A.s.client('channel:join', 'game'); // ninguém entra lá na mão
+A.s.client('game:state', { inGame: false });
+assert.strictEqual(users.get('A').channelId, 'alpha');
+A.s.client('channel:join', 'game');
+assert.strictEqual(users.get('A').channelId, 'alpha');
+A.s.client('game:state', { inGame: true, alive: true, pos: [0, 0, 0], session: 5 });
+A.s.client('channel:join', 'cmd'); // escolha feita durante o jogo vale ao sair
+assert.strictEqual(users.get('A').channelId, 'game');
+A.s.client('game:state', { inGame: false });
+assert.strictEqual(users.get('A').channelId, 'cmd');
+
 // 9) desconectar limpa tudo e avisa os outros
 clearSent();
 B.s.client('disconnect');

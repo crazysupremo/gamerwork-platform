@@ -96,13 +96,31 @@ assert.deepStrictEqual(ids(talk('lr', 5000, 'sr', null)), ['l']);
   assert.ok(g('lr2').voice > 0.5 && g('lr2').radio > 0);                 // voz direta + rádio
   assert.ok(g('longe').voice === 0 && g('longe').radio > 0);             // só rádio
 }
-// convidado (sem posição) escuta o rádio inteiro, com o volume dele
+// fora do jogo: rádio funciona entre quem está fora, com o volume de quem ouve
 {
-  const t = mk('t', { radios: [radio('45.5', { type: 'sr' })], game: at(0) });
+  const t = mk('t', { radios: [radio('45.5')] });
   const guest = mk('guest', { listenOnly: true, radios: [radio('45.5', { vol: 0.5 })] });
   const r = audience(users(t, guest), t, { mode: 'radio', radio: 0 });
   assert.strictEqual(r[0].radio, 0.5);
   assert.strictEqual(r[0].voice, 0);
+}
+// ===== igual ao "modo sério" do Task Force Radio =====
+{
+  const r = [radio('45.5')];
+  const p = (id, extra) => mk(id, { radios: r, channelId: 'x', game: extra && at(0, { session: 1, world: 'Altis', ...extra }) });
+  const a = p('a', {}), b = p('b', {}), outroSrv = p('outroSrv', { session: 2 }), fora = p('fora', null);
+  const morto = p('morto', { alive: false }), morto2 = p('morto2', { alive: false }), solo = p('solo', { session: -1 }), solo2 = p('solo2', { session: -1 });
+  const all = users(a, b, outroSrv, fora, morto, morto2, solo, solo2);
+  for (const mode of ['radio', 'proximity', 'channel']) {
+    assert.deepStrictEqual(ids(audience(all, a, { mode, radio: 0 })), ['b'], `vivo na partida, ${mode}`);
+    assert.deepStrictEqual(audience(all, solo, { mode, radio: 0 }), [], `editor, ${mode}`);
+    assert.deepStrictEqual(audience(all, fora, { mode, radio: 0 }), [], `fora do jogo não entra na partida, ${mode}`);
+  }
+  assert.deepStrictEqual(ids(audience(all, morto, { mode: 'proximity' })), ['morto2']);
+  assert.deepStrictEqual(audience(all, morto, { mode: 'radio', radio: 0 }), []);
+  // "canal" dentro da partida respeita a distância
+  b.game.pos = [500, 0, 0];
+  assert.deepStrictEqual(audience(all, a, { mode: 'channel' }), []);
 }
 // frequência / ligado / chave
 {

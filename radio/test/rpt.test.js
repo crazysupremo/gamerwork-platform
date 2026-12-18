@@ -11,7 +11,7 @@ assert.strictEqual(parseLine('NXRADIO|{quebrado'), null);
 assert.deepStrictEqual(parseLine(' 9:41:02 NXRADIO|{"ev":"ready","v":1}'), { ready: true });
 assert.deepStrictEqual(
   parseLine('NXRADIO|{"ev":"s","in":1,"x":1234,"y":5678,"z":10,"alive":true}'),
-  { state: { inGame: true, alive: true, pos: [1234, 5678, 10], has: null, world: null, ranges: null } },
+  { state: { inGame: true, alive: true, pos: [1234, 5678, 10], has: null, world: null, ranges: null, session: null } },
 );
 assert.deepStrictEqual(
   parseLine('NXRADIO|{"ev":"s","in":1,"x":1,"y":2,"z":3,"alive":true,"sr":true,"mr":false,"lr":true}').state.has,
@@ -24,6 +24,7 @@ assert.deepStrictEqual(
 }
 assert.strictEqual(parseLine('NXRADIO|{"ev":"s","in":1,"x":1,"y":2,"z":3,"alive":false}').state.alive, false);
 assert.strictEqual(parseLine('NXRADIO|{"ev":"s","in":0}').state.inGame, false);
+assert.strictEqual(parseLine('NXRADIO|{"ev":"s","in":1,"x":1,"y":2,"z":3,"alive":true,"s":4821}').state.session, 4821);
 
 // --- acompanhando um .rpt de verdade (arquivo temporário)
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nxrpt-'));
@@ -45,7 +46,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   fs.appendFileSync(file, 'NXRADIO|{"ev":"s","in":1,"x":100,"y":200,"z":5,"alive":true}\n');
   await wait(200);
   assert.ok(statuses.includes('connected'));
-  assert.deepStrictEqual(states.at(-1), { inGame: true, alive: true, pos: [100, 200, 5], has: null, world: null, ranges: null });
+  assert.deepStrictEqual(states.at(-1), { inGame: true, alive: true, pos: [100, 200, 5], has: null, world: null, ranges: null, session: null });
 
   // linha escrita pela metade não pode quebrar nada
   fs.appendFileSync(file, 'NXRADIO|{"ev":"s","in":1,"x":300,');

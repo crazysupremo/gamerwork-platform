@@ -19,7 +19,9 @@ Outros jogadores ◄── áudio WebRTC ◄── Servidor decide quem ouve que
 - **Do lado ouve normal**: quem está perto ouve sua voz direta (sem efeito) mesmo enquanto você fala no rádio. Quem está longe e tem rádio ouve só pelo rádio.
 - **Proximidade**: no jogo, a tecla **V** fala para quem está perto (sussurro 5 m, normal 25 m, grito 60 m).
 - **Ouvinte (login fácil)**: código `OUVIR` entra só com o nome, sem conta e sem microfone, e escuta o rádio. Código `FALAR` entra com microfone.
-- Morto no jogo não usa rádio nem proximidade.
+- **Igual ao "modo sério" do Task Force Radio**: ao entrar na missão a pessoa vai sozinha para o canal **Em jogo** e só ouve quem está na **mesma partida** (mesmo servidor do Arma) com o NEXT RADIO. Ao sair, volta para o canal de antes. Quem está fora do jogo, inclusive ouvinte, não escuta a partida.
+- Na partida a tecla **C** também é voz por distância. No Editor/um jogador a pessoa fica sozinha.
+- Mortos só falam entre si até renascer, e não usam rádio.
 
 Teclas: **V** voz · **C** canal · **B** rádio 1 · **N** rádio 2. No app desktop as teclas são globais (funcionam com o jogo na frente).
 
